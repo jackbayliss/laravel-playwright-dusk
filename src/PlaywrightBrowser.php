@@ -124,6 +124,26 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function assertChecked($field, $value = null): static
+    {
+        \PHPUnit\Framework\Assert::assertTrue(
+            $this->resolveCheckboxLocator($field, $value)->isChecked(),
+            "Expected checkbox [{$field}] to be checked, but it wasn't."
+        );
+
+        return $this;
+    }
+
+    public function assertNotChecked($field, $value = null): static
+    {
+        \PHPUnit\Framework\Assert::assertFalse(
+            $this->resolveCheckboxLocator($field, $value)->isChecked(),
+            "Checkbox [{$field}] was unexpectedly checked."
+        );
+
+        return $this;
+    }
+
     public function present($selector): bool
     {
         $cssSelector = $this->resolver->format($selector);
