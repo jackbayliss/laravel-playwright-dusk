@@ -199,7 +199,7 @@ class Page
     {
         $pageLevelOps = [
             'close', 'goForward', 'goBack', 'reload', 'screenshot',
-            'waitForLoadState', 'waitForURL', 'setViewportSize', 'title',
+            'waitForLoadState', 'waitForURL', 'setViewportSize',
             'addInitScript',
         ];
 

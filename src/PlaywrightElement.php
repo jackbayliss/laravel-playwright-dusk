@@ -117,9 +117,11 @@ class PlaywrightElement
         $this->locator->click();
     }
 
-    public function clear(): void
+    public function clear(): static
     {
         $this->locator->clear();
+
+        return $this;
     }
 
     /**
