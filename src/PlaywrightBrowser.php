@@ -104,6 +104,22 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function assertSelected($field, $value): static
+    {
+        $element = $this->resolver->resolveForSelection($field);
+        assert($element instanceof PlaywrightElement);
+
+        $selected = $element->getAttribute('value');
+
+        \PHPUnit\Framework\Assert::assertEquals(
+            (string) $value,
+            (string) $selected,
+            "Expected value [{$value}] to be selected for [{$field}], but [{$selected}] was selected.\nFull selector: [{$this->resolver->format($field)}]."
+        );
+
+        return $this;
+    }
+
     public function select($field, $value = null)
     {
         $element = $this->resolver->resolveForSelection($field);

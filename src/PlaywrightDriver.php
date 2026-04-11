@@ -275,7 +275,7 @@ class PlaywrightDriver
 
                 while (true) {
                     try {
-                        $result = $condition();
+                        $result = $condition($this);
 
                         if ($result) {
                             return $result;
