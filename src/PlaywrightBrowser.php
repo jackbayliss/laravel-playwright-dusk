@@ -180,10 +180,17 @@ class PlaywrightBrowser extends Browser
 
     public function select($field, $value = null)
     {
-        $element = $this->resolver->resolveForSelection($field);
-        assert($element instanceof PlaywrightElement);
-
-        $locator = $element->getLocator();
+        // If $field looks like a CSS selector (contains #, ., [, etc.) use it directly
+        // rather than going through resolveForSelection, which incorrectly tries
+        // `select[name='$field']` first — and since PlaywrightDriver::findElement never
+        // throws, that wrong locator would always win.
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            $locator = $this->playwrightPage->locator($this->resolver->format($field));
+        } else {
+            $element = $this->resolver->resolveForSelection($field);
+            assert($element instanceof PlaywrightElement);
+            $locator = $element->getLocator();
+        }
 
         if (func_num_args() === 1) {
             $optionLocator = $locator->locator('option:not([disabled])');
@@ -205,10 +212,15 @@ class PlaywrightBrowser extends Browser
 
     public function multiSelect($field, array $values)
     {
-        $element = $this->resolver->resolveForSelection($field);
-        assert($element instanceof PlaywrightElement);
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            $locator = $this->playwrightPage->locator($this->resolver->format($field));
+        } else {
+            $element = $this->resolver->resolveForSelection($field);
+            assert($element instanceof PlaywrightElement);
+            $locator = $element->getLocator();
+        }
 
-        $element->getLocator()->selectOption(
+        $locator->selectOption(
             array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : (string) $v, $values)
         );
 
