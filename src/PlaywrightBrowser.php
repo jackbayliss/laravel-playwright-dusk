@@ -11,6 +11,7 @@ use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Component;
 use Laravel\Dusk\ElementResolver;
+use PHPUnit\Framework\Assert;
 
 /**
  * A Dusk Browser backed by Playwright instead of WebDriver.
@@ -106,7 +107,7 @@ class PlaywrightBrowser extends Browser
 
     public function assertPresent($selector): static
     {
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             $this->present($selector),
             "Element [{$this->resolver->format($selector)}] is not present."
         );
@@ -116,7 +117,7 @@ class PlaywrightBrowser extends Browser
 
     public function assertNotPresent($selector): static
     {
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             $this->present($selector),
             "Element [{$this->resolver->format($selector)}] is present."
         );
@@ -132,7 +133,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             $ignoreCase ? str_contains(mb_strtolower($content), mb_strtolower((string) $text)) : str_contains($content, (string) $text),
             "Did not see expected text [{$text}] within element [{$fullSelector}]."
         );
@@ -148,7 +149,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             $ignoreCase ? str_contains(mb_strtolower($content), mb_strtolower((string) $text)) : str_contains($content, (string) $text),
             "Saw unexpected text [{$text}] within element [{$fullSelector}]."
         );
@@ -164,7 +165,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertNotEmpty(
+        Assert::assertNotEmpty(
             $content,
             "Saw unexpected text [''] within element [{$fullSelector}]."
         );
@@ -180,7 +181,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertEmpty(
+        Assert::assertEmpty(
             $content,
             "Did not see expected text [''] within element [{$fullSelector}]."
         );
@@ -196,11 +197,11 @@ class PlaywrightBrowser extends Browser
             [$fullSelector, $attribute]
         );
 
-        \PHPUnit\Framework\Assert::assertNotNull(
+        Assert::assertNotNull(
             $actual,
             "Did not see expected attribute [{$attribute}] within element [{$fullSelector}]."
         );
-        \PHPUnit\Framework\Assert::assertEquals(
+        Assert::assertEquals(
             $value,
             $actual,
             "Expected '{$attribute}' attribute [{$value}] does not equal actual value [{$actual}]."
@@ -217,7 +218,7 @@ class PlaywrightBrowser extends Browser
             [$fullSelector, $attribute]
         );
 
-        \PHPUnit\Framework\Assert::assertNull(
+        Assert::assertNull(
             $actual,
             "Saw unexpected attribute [{$attribute}] within element [{$fullSelector}]."
         );
@@ -233,11 +234,11 @@ class PlaywrightBrowser extends Browser
             [$fullSelector, $attribute]
         );
 
-        \PHPUnit\Framework\Assert::assertNotNull(
+        Assert::assertNotNull(
             $actual,
             "Did not see expected attribute [{$attribute}] within element [{$fullSelector}]."
         );
-        \PHPUnit\Framework\Assert::assertStringContainsString(
+        Assert::assertStringContainsString(
             $value,
             $actual,
             "Attribute '{$attribute}' does not contain [{$value}]. Full attribute value was [{$actual}]."
@@ -258,7 +259,7 @@ class PlaywrightBrowser extends Browser
             return $this;
         }
 
-        \PHPUnit\Framework\Assert::assertStringNotContainsString(
+        Assert::assertStringNotContainsString(
             $value,
             $actual,
             "Attribute '{$attribute}' contains [{$value}]. Full attribute value was [{$actual}]."
@@ -275,7 +276,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertEquals(
+        Assert::assertEquals(
             $value,
             $actual,
             "Did not see expected value [{$value}] within element [{$fullSelector}]."
@@ -292,7 +293,7 @@ class PlaywrightBrowser extends Browser
             $fullSelector
         );
 
-        \PHPUnit\Framework\Assert::assertNotEquals(
+        Assert::assertNotEquals(
             $value,
             $actual,
             "Saw unexpected value [{$value}] within element [{$fullSelector}]."
@@ -336,7 +337,7 @@ class PlaywrightBrowser extends Browser
         } elseif ($target === 'window') {
             $targetJs = 'window';
         } else {
-            $targetJs = 'document.querySelector(' . json_encode($this->resolver->format($target)) . ')';
+            $targetJs = 'document.querySelector('.json_encode($this->resolver->format($target)).')';
         }
 
         $this->playwrightPage->evaluateAsync(
@@ -356,7 +357,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveFieldSelector($field);
 
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : true; }', $selector),
             "Expected element [{$field}] to be enabled, but it wasn't."
         );
@@ -368,7 +369,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveFieldSelector($field);
 
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : false; }', $selector),
             "Expected element [{$field}] to be disabled, but it wasn't."
         );
@@ -382,7 +383,7 @@ class PlaywrightBrowser extends Browser
             preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
         );
 
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : true; }', $selector),
             "Expected button [{$button}] to be enabled, but it wasn't."
         );
@@ -396,7 +397,7 @@ class PlaywrightBrowser extends Browser
             preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
         );
 
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : false; }', $selector),
             "Expected button [{$button}] to be disabled, but it wasn't."
         );
@@ -429,7 +430,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveCheckboxSelector($field, $value);
 
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Expected checkbox [{$field}] to be checked, but it wasn't."
         );
@@ -441,7 +442,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveCheckboxSelector($field, $value);
 
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Checkbox [{$field}] was unexpectedly checked."
         );
@@ -453,7 +454,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveRadioSelector($field, $value);
 
-        \PHPUnit\Framework\Assert::assertTrue(
+        Assert::assertTrue(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Expected radio [{$field}] to be selected, but it wasn't."
         );
@@ -465,7 +466,7 @@ class PlaywrightBrowser extends Browser
     {
         $selector = $this->resolveRadioSelector($field, $value);
 
-        \PHPUnit\Framework\Assert::assertFalse(
+        Assert::assertFalse(
             (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Radio [{$field}] was unexpectedly selected."
         );
@@ -488,7 +489,7 @@ class PlaywrightBrowser extends Browser
         $available = $this->getSelectOptionValues($field);
         $found = array_values(array_filter($values, fn ($v) => in_array((string) $v, $available)));
 
-        \PHPUnit\Framework\Assert::assertCount(
+        Assert::assertCount(
             count($values),
             $found,
             'Expected options ['.implode(',', $values)."] for selection field [{$field}] to be available."
@@ -502,7 +503,7 @@ class PlaywrightBrowser extends Browser
         $available = $this->getSelectOptionValues($field);
         $found = array_values(array_filter($values, fn ($v) => in_array((string) $v, $available)));
 
-        \PHPUnit\Framework\Assert::assertCount(
+        Assert::assertCount(
             0,
             $found,
             'Unexpected options ['.implode(',', $values)."] for selection field [{$field}]."
@@ -519,7 +520,7 @@ class PlaywrightBrowser extends Browser
             $selector
         );
 
-        \PHPUnit\Framework\Assert::assertEquals(
+        Assert::assertEquals(
             (string) $value,
             (string) $selected,
             "Expected value [{$value}] to be selected for [{$field}], but [{$selected}] was selected.\nFull selector: [{$selector}]."
@@ -536,7 +537,7 @@ class PlaywrightBrowser extends Browser
             $selector
         );
 
-        \PHPUnit\Framework\Assert::assertNotEquals(
+        Assert::assertNotEquals(
             (string) $value,
             (string) $selected,
             "Unexpected value [{$value}] selected for [{$field}]."
@@ -922,10 +923,10 @@ class PlaywrightBrowser extends Browser
         $selector = $this->resolver->format($field);
 
         $values = $this->playwrightPage->evaluate(
-            "(selector) => {
+            '(selector) => {
                 const el = document.querySelector(selector);
                 return el ? Array.from(el.options).map(o => o.value) : [];
-            }",
+            }',
             $selector,
         );
 
