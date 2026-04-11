@@ -7,6 +7,7 @@ namespace JackBayliss\LaravelPlaywrightDusk;
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
+use Facebook\WebDriver\WebDriverExpectedCondition;
 use Facebook\WebDriver\WebDriverPoint;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Context;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
@@ -293,7 +294,7 @@ class PlaywrightDriver implements WebDriver
             {
                 $started = microtime(true);
 
-                $fn = $condition instanceof \Facebook\WebDriver\WebDriverExpectedCondition
+                $fn = $condition instanceof WebDriverExpectedCondition
                     ? $condition->getApply()
                     : $condition;
 
