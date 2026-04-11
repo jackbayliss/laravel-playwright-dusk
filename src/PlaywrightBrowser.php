@@ -791,6 +791,17 @@ class PlaywrightBrowser extends Browser
         exit;
     }
 
+    private function resolveFieldSelector(string $field): string
+    {
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            return $this->resolver->format($field);
+        }
+
+        return $this->resolver->format(
+            "input[name='{$field}'], textarea[name='{$field}'], select[name='{$field}'], button[name='{$field}']"
+        );
+    }
+
     private function resolveTypingLocator(string $field): Locator
     {
         if (preg_match('/[#.\[\]>~+]/', $field)) {
