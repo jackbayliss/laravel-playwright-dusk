@@ -29,10 +29,6 @@ class PlaywrightElement
         return $this->locator;
     }
 
-    // -------------------------------------------------------------------------
-    // Reading
-    // -------------------------------------------------------------------------
-
     public function getText(): string
     {
         return $this->locator->innerText();
@@ -88,10 +84,6 @@ class PlaywrightElement
         return $this->elementBoundingBox();
     }
 
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
-
     public function isDisplayed(): bool
     {
         return $this->locator->isVisible();
@@ -102,15 +94,10 @@ class PlaywrightElement
         return $this->locator->isEnabled();
     }
 
-    /** For checkboxes and radio buttons. */
     public function isSelected(): bool
     {
         return $this->locator->isChecked();
     }
-
-    // -------------------------------------------------------------------------
-    // Actions
-    // -------------------------------------------------------------------------
 
     public function click(): void
     {
@@ -161,10 +148,6 @@ class PlaywrightElement
         file_put_contents($filePath, base64_decode($binary));
     }
 
-    // -------------------------------------------------------------------------
-    // Child element queries (used by Dusk's select(), multiSelect(), etc.)
-    // -------------------------------------------------------------------------
-
     /** @return self[] */
     public function findElements(WebDriverBy $by): array
     {
@@ -183,10 +166,6 @@ class PlaywrightElement
     {
         return new self($this->locator->locator($by->getValue()), $this->page);
     }
-
-    // -------------------------------------------------------------------------
-    // Internals
-    // -------------------------------------------------------------------------
 
     /** @return array{x: float, y: float, width: float, height: float} */
     private function elementBoundingBox(): array

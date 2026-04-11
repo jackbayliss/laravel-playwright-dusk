@@ -34,10 +34,6 @@ class PlaywrightBrowser extends Browser
         $this->playwrightPage = $driver->page();
     }
 
-    // -------------------------------------------------------------------------
-    // Overrides: screenshots & source
-    // -------------------------------------------------------------------------
-
     public function screenshot($name)
     {
         $filePath = sprintf('%s/%s.png', rtrim(static::$storeScreenshotsAt, '/'), $name);
@@ -95,10 +91,6 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
-    // -------------------------------------------------------------------------
-    // Override: fitContent (uses Playwright viewport)
-    // -------------------------------------------------------------------------
-
     public function fitContent()
     {
         $size = $this->playwrightPage->evaluate(
@@ -112,10 +104,6 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
-    // -------------------------------------------------------------------------
-    // Override: select / multiSelect (WebDriverSelect is incompatible)
-    // -------------------------------------------------------------------------
-
     public function select($field, $value = null)
     {
         $element = $this->resolver->resolveForSelection($field);
@@ -124,7 +112,6 @@ class PlaywrightBrowser extends Browser
         $locator = $element->getLocator();
 
         if (func_num_args() === 1) {
-            // Pick a random non-disabled option by value.
             $optionLocator = $locator->locator('option:not([disabled])');
             $count = $optionLocator->count();
             if ($count > 0) {
@@ -154,14 +141,9 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
-    // -------------------------------------------------------------------------
-    // Override: mouse interactions (WebDriverActions is incompatible)
-    // -------------------------------------------------------------------------
-
     public function click($selector = null)
     {
         if (is_null($selector)) {
-            // Click at current mouse position, just a no-op default click.
             $this->playwrightPage->evaluate('() => document.activeElement?.click()');
 
             return $this;
@@ -204,7 +186,6 @@ class PlaywrightBrowser extends Browser
 
     public function moveMouse($xOffset, $yOffset)
     {
-        // Move mouse by offset via JS mouse event dispatch.
         $this->playwrightPage->evaluate(
             "(args) => document.elementFromPoint(args[0], args[1])?.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: args[0], clientY: args[1]}))",
             [$xOffset, $yOffset]
@@ -272,7 +253,6 @@ class PlaywrightBrowser extends Browser
             $targetX = $sourceX + $x;
             $targetY = $sourceY + $y;
 
-            // Use JS drag simulation.
             $this->playwrightPage->evaluate(
                 "(args) => {
                     const el = document.elementFromPoint(args[0], args[1]);
@@ -288,18 +268,11 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
-    // -------------------------------------------------------------------------
-    // Override: withinFrame (Playwright uses frameLocator instead of switchTo)
-    // -------------------------------------------------------------------------
-
     public function withinFrame($selector, Closure $callback)
     {
-        // Playwright uses a frameLocator pattern rather than switchTo().
-        // We create a scoped browser pointing at the frame's contents.
         $frameSelector = $this->resolver->format($selector);
         $frameLocator = $this->playwrightPage->locator("iframe{$frameSelector}");
 
-        // Execute the callback with a browser scoped to inside the iframe.
         $scoped = new static(
             $this->driver,
             new ElementResolver($this->driver, $frameSelector.' >>')
@@ -309,10 +282,6 @@ class PlaywrightBrowser extends Browser
 
         return $this;
     }
-
-    // -------------------------------------------------------------------------
-    // Override: with / elsewhere / component (preserve PlaywrightBrowser type)
-    // -------------------------------------------------------------------------
 
     public function with($selector, Closure $callback)
     {
@@ -366,18 +335,10 @@ class PlaywrightBrowser extends Browser
         return $browser;
     }
 
-    // -------------------------------------------------------------------------
-    // Override: quit
-    // -------------------------------------------------------------------------
-
     public function quit()
     {
         $this->driver->quit();
     }
-
-    // -------------------------------------------------------------------------
-    // Override: dump / dd (use Playwright's content())
-    // -------------------------------------------------------------------------
 
     public function dump()
     {
@@ -392,10 +353,6 @@ class PlaywrightBrowser extends Browser
         $this->quit();
         exit;
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     /**
      * Convert a Dusk selector string to a Playwright Locator,

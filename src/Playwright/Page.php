@@ -191,10 +191,6 @@ class Page
         return $this;
     }
 
-    // -------------------------------------------------------------------------
-    // Internals
-    // -------------------------------------------------------------------------
-
     private function sendMessage(string $method, array $params = []): Generator
     {
         $pageLevelOps = [

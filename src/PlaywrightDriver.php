@@ -34,10 +34,6 @@ class PlaywrightDriver
         return $this->context;
     }
 
-    // -------------------------------------------------------------------------
-    // Navigation
-    // -------------------------------------------------------------------------
-
     public function navigate(): object
     {
         $page = $this->page;
@@ -67,10 +63,6 @@ class PlaywrightDriver
             }
         };
     }
-
-    // -------------------------------------------------------------------------
-    // Management (window, cookies, logs)
-    // -------------------------------------------------------------------------
 
     public function manage(): object
     {
@@ -102,10 +94,7 @@ class PlaywrightDriver
                         $this->page->setViewportSize($size->getWidth(), $size->getHeight());
                     }
 
-                    public function setPosition(WebDriverPoint $point): void
-                    {
-                        // No-op: viewport position is not meaningful in headless mode.
-                    }
+                    public function setPosition(WebDriverPoint $point): void {}
                 };
             }
 
@@ -154,10 +143,6 @@ class PlaywrightDriver
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Frame / Alert switching
-    // -------------------------------------------------------------------------
-
     public function switchTo(): object
     {
         $page = $this->page;
@@ -166,22 +151,12 @@ class PlaywrightDriver
         {
             public function __construct(private readonly Page $page) {}
 
-            public function defaultContent(): void
-            {
-                // Playwright handles frame context through frame locators,
-                // not a global "switch", no action needed.
-            }
+            public function defaultContent(): void {}
 
-            public function frame(mixed $element): void
-            {
-                // Advanced iframe switching can be done via
-                // frameLocator() on a Locator. No-op for the default case.
-            }
+            public function frame(mixed $element): void {}
 
             public function alert(): object
             {
-                // Dialog handling can be wired via page.on('dialog').
-                // For now return a stub that prevents crashes.
                 return new class
                 {
                     public function getText(): string
@@ -197,14 +172,9 @@ class PlaywrightDriver
         };
     }
 
-    // -------------------------------------------------------------------------
-    // JavaScript execution
-    // -------------------------------------------------------------------------
-
     public function executeScript(string $script, array $arguments = []): mixed
     {
-        // Wrap the script in a self-invoking function so WebDriver-style
-        // scripts ("return document.title") work in Playwright's evaluate().
+        // Wraps WebDriver-style scripts ("return document.title") so they work in Playwright's evaluate().
         $wrapped = "(function(args) { {$script} })(".json_encode($arguments).')';
 
         return $this->page->evaluate($wrapped);
@@ -212,15 +182,10 @@ class PlaywrightDriver
 
     public function executeAsyncScript(string $script, array $arguments = []): mixed
     {
-        // Wrap as an async IIFE.
         $wrapped = "(async function(args) { {$script} })(".json_encode($arguments).')';
 
         return $this->page->evaluate($wrapped);
     }
-
-    // -------------------------------------------------------------------------
-    // Element finding
-    // -------------------------------------------------------------------------
 
     public function findElement(WebDriverBy $by): PlaywrightElement
     {
@@ -244,10 +209,6 @@ class PlaywrightDriver
         return $elements;
     }
 
-    // -------------------------------------------------------------------------
-    // Page info
-    // -------------------------------------------------------------------------
-
     public function getTitle(): string
     {
         return $this->page->title();
@@ -263,18 +224,10 @@ class PlaywrightDriver
         return $this->page->content();
     }
 
-    // -------------------------------------------------------------------------
-    // Screenshots
-    // -------------------------------------------------------------------------
-
     public function takeScreenshot(string $filePath): void
     {
         $this->page->screenshotToFile($filePath);
     }
-
-    // -------------------------------------------------------------------------
-    // Capabilities stub (used by Dusk to check if browser supports remote logs)
-    // -------------------------------------------------------------------------
 
     public function getCapabilities(): object
     {
@@ -283,15 +236,10 @@ class PlaywrightDriver
             public function getBrowserName(): string
             {
                 // Returning 'chrome' tells Dusk this browser supports remote logs.
-                // PlaywrightBrowser overrides storeConsoleLog() so this is a fallback.
                 return 'chrome';
             }
         };
     }
-
-    // -------------------------------------------------------------------------
-    // Mouse (actual mouse ops are handled in PlaywrightBrowser overrides)
-    // -------------------------------------------------------------------------
 
     public function getMouse(): object
     {
@@ -311,10 +259,6 @@ class PlaywrightDriver
             }
         };
     }
-
-    // -------------------------------------------------------------------------
-    // Wait (used by WaitsForElements for driver-level waits)
-    // -------------------------------------------------------------------------
 
     public function wait(int $timeout = 30, int $interval = 250): object
     {
@@ -350,19 +294,11 @@ class PlaywrightDriver
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Lifecycle
-    // -------------------------------------------------------------------------
-
     public function quit(): void
     {
         $this->page->close();
         $this->context->close();
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     private function byToSelector(WebDriverBy $by): string
     {

@@ -262,10 +262,6 @@ class Locator
         return $element->screenshot($options);
     }
 
-    // -------------------------------------------------------------------------
-    // Response helpers (inlined to avoid trait since Locator is readonly)
-    // -------------------------------------------------------------------------
-
     private function sendMessage(string $method, array $params = []): Generator
     {
         $defaults = ['selector' => $this->selector];
