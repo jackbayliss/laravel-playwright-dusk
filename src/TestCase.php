@@ -71,6 +71,33 @@ abstract class TestCase extends FoundationTestCase
             });
         JS);
 
+        // Intercept native browser dialogs so Dusk's waitForDialog/assertDialogOpened/
+        // acceptDialog/dismissDialog work without relying on the WebDriver alert API.
+        // The override stores the message in window.__playwrightDuskDialog and returns
+        // window.__playwrightDuskNextDialogResult (default false = dismiss).
+        $page->addInitScript(<<<'JS'
+            window.__playwrightDuskDialog = null;
+            window.__playwrightDuskNextDialogResult = false;
+            (function () {
+                function intercept(type) {
+                    return function (message) {
+                        window.__playwrightDuskDialog = { type: type, message: String(message == null ? '' : message) };
+                        var result = window.__playwrightDuskNextDialogResult;
+                        window.__playwrightDuskNextDialogResult = false;
+                        return result;
+                    };
+                }
+                window.confirm = intercept('confirm');
+                window.alert   = intercept('alert');
+                window.prompt  = function (message) {
+                    window.__playwrightDuskDialog = { type: 'prompt', message: String(message == null ? '' : message) };
+                    var result = window.__playwrightDuskNextDialogResult;
+                    window.__playwrightDuskNextDialogResult = false;
+                    return result === true ? '' : null;
+                };
+            })();
+        JS);
+
         return new PlaywrightDriver($page, $context);
     }
 
