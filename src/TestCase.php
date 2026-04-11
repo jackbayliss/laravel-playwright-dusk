@@ -44,10 +44,6 @@ abstract class TestCase extends FoundationTestCase
         Browser::$userResolver = function () {
             return $this->user();
         };
-
-        if ($this->hasHeadlessDisabled()) {
-            Config::headed();
-        }
     }
 
     /**

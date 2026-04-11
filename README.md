@@ -115,7 +115,7 @@ composer test
 
 ## Credits
 
-A lot of the Playwright WebSocket communication layer in this package is heavily inspired by [Pest's browser plugin](https://github.com/pestphp/pest-plugin-browser). Huge credit to the Pest team for figuring out that side of things.
+A lot of the Playwright WebSocket communication layer in this package is heavily pulled from [Pest's browser plugin](https://github.com/pestphp/pest-plugin-browser). Huge credit to the Pest team for figuring out that side of things.
 
 ## License
 

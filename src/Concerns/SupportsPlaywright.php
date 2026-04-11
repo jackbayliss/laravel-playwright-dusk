@@ -32,6 +32,10 @@ trait SupportsPlaywright
     #[BeforeClass]
     public static function startPlaywright(): void
     {
+        if (isset($_SERVER['DUSK_HEADLESS_DISABLED']) || isset($_ENV['DUSK_HEADLESS_DISABLED'])) {
+            Config::headed();
+        }
+
         $host = '127.0.0.1';
         $port = Port::find();
 
