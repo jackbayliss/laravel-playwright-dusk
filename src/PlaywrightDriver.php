@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JackBayliss\LaravelPlaywrightDusk;
 
+use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
 use Facebook\WebDriver\WebDriverPoint;
@@ -17,7 +18,7 @@ use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
  * (navigate, manage, executeScript, findElement, getTitle, etc.).
  * This class provides those methods backed by Playwright.
  */
-class PlaywrightDriver
+class PlaywrightDriver implements WebDriver
 {
     public function __construct(
         private readonly Page $page,
@@ -236,9 +237,13 @@ class PlaywrightDriver
         return $this->page->content();
     }
 
-    public function takeScreenshot(string $filePath): void
+    public function takeScreenshot($filePath = null): static
     {
-        $this->page->screenshotToFile($filePath);
+        if ($filePath !== null) {
+            $this->page->screenshotToFile($filePath);
+        }
+
+        return $this;
     }
 
     public function getCapabilities(): object
@@ -272,22 +277,29 @@ class PlaywrightDriver
         };
     }
 
-    public function wait(int $timeout = 30, int $interval = 250): object
+    public function wait($timeout = 30, $interval = 250)
     {
-        return new class($timeout, $interval)
+        $driver = $this;
+
+        return new class($timeout, $interval, $driver)
         {
             public function __construct(
                 private readonly int $timeout,
                 private readonly int $interval,
+                private readonly mixed $driver,
             ) {}
 
-            public function until(callable $condition, string $message = ''): mixed
+            public function until(mixed $condition, string $message = ''): mixed
             {
                 $started = microtime(true);
 
+                $fn = $condition instanceof \Facebook\WebDriver\WebDriverExpectedCondition
+                    ? $condition->getApply()
+                    : $condition;
+
                 while (true) {
                     try {
-                        $result = $condition($this);
+                        $result = $fn($this->driver);
 
                         if ($result) {
                             return $result;
@@ -304,6 +316,35 @@ class PlaywrightDriver
                 }
             }
         };
+    }
+
+    public function close(): static
+    {
+        $this->page->close();
+
+        return $this;
+    }
+
+    public function get($url): static
+    {
+        $this->page->goto($url);
+
+        return $this;
+    }
+
+    public function getWindowHandle(): string
+    {
+        return $this->page->guid();
+    }
+
+    public function getWindowHandles(): array
+    {
+        return [$this->page->guid()];
+    }
+
+    public function execute($name, $params): mixed
+    {
+        return null;
     }
 
     public function quit(): void
