@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk;
+namespace JackBayliss\LaravelPlaywrightDusk;
 
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
 use Facebook\WebDriver\WebDriverPoint;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Locator;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Page;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Locator;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 
 /**
  * A WebElement adapter that proxies to a Playwright Locator.

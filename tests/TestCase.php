@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use Jackbayliss\LaravelPlaywrightDusk\TestCase as PlaywrightTestCase;
+use JackBayliss\LaravelPlaywrightDusk\TestCase as PlaywrightTestCase;
 
 abstract class TestCase extends PlaywrightTestCase
 {

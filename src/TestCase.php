@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk;
+namespace JackBayliss\LaravelPlaywrightDusk;
 
 use Exception;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
-use Jackbayliss\LaravelPlaywrightDusk\Concerns\SupportsPlaywright;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Config;
+use JackBayliss\LaravelPlaywrightDusk\Concerns\SupportsPlaywright;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Config;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Concerns\ProvidesBrowser;
 

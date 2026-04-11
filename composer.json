@@ -18,7 +18,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Jackbayliss\\LaravelPlaywrightDusk\\": "src/"
+            "JackBayliss\\LaravelPlaywrightDusk\\": "src/"
         }
     },
     "autoload-dev": {
@@ -29,6 +29,7 @@
     },
     "scripts": {
         "test": "phpunit",
+        "serve": "php -S 127.0.0.1:8000 -t workbench/public workbench/public/index.php",
         "lint": "pint --parallel",
         "setup": [
             "npm install",

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk;
+namespace JackBayliss\LaravelPlaywrightDusk;
 
 use Closure;
 use Illuminate\Support\Arr;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Locator;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Page;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Locator;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Component;
 use Laravel\Dusk\ElementResolver;
@@ -124,11 +124,12 @@ class PlaywrightBrowser extends Browser
         $locator = $element->getLocator();
 
         if (func_num_args() === 1) {
-            // Pick a random non-disabled option.
+            // Pick a random non-disabled option by value.
             $optionLocator = $locator->locator('option:not([disabled])');
             $count = $optionLocator->count();
             if ($count > 0) {
-                $optionLocator->nth(rand(0, $count - 1))->click();
+                $value = $optionLocator->nth(rand(0, $count - 1))->getAttribute('value');
+                $locator->selectOption($value ?? '');
             }
         } else {
             $values = collect(Arr::wrap($value))

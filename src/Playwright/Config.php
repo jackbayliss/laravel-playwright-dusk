@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 
 class Config
 {

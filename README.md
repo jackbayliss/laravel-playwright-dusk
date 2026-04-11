@@ -33,17 +33,13 @@ This runs `npm install` and `npx playwright install chromium`.
 
 ## Usage
 
-Extend `Jackbayliss\LaravelPlaywrightDusk\TestCase` instead of `Laravel\Dusk\TestCase` in your test suite's base class:
+Extend `JackBayliss\LaravelPlaywrightDusk\TestCase` instead of `Laravel\Dusk\TestCase` in your test suite's base class:
 
 ```php
-use Jackbayliss\LaravelPlaywrightDusk\TestCase as PlaywrightTestCase;
+use JackBayliss\LaravelPlaywrightDusk\TestCase as PlaywrightTestCase;
 
 abstract class TestCase extends PlaywrightTestCase
 {
-    public function createApplication()
-    {
-        return require __DIR__.'/../bootstrap/app.php';
-    }
 }
 ```
 
@@ -107,9 +103,9 @@ composer run setup
 composer run lint
 
 # Start the workbench dev server
-php -S 127.0.0.1:8000 -t workbench/public workbench/public/index.php &
+composer serve 
 
-# Run tests
+# Run tests in a seperate tab
 composer test
 ```
 

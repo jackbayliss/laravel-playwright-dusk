@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright\Concerns;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright\Concerns;
 
 use Generator;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Client;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Element;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Client;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Element;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
 
 trait InteractsWithPlaywright
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 
 use Exception;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Concerns\InteractsWithPlaywright;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Concerns\InteractsWithPlaywright;
 
 class Context
 {

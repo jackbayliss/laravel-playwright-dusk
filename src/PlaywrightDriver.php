@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk;
+namespace JackBayliss\LaravelPlaywrightDusk;
 
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
 use Facebook\WebDriver\WebDriverPoint;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Context;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Page;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Context;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 
 /**
  * A duck-typed WebDriver adapter that proxies to a Playwright Page.

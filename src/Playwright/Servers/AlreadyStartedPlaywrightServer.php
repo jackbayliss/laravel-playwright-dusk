@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright\Servers;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright\Servers;
 
 use JsonException;
 use RuntimeException;

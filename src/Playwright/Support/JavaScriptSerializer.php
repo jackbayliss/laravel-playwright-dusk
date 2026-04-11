@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright\Support;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright\Support;
 
 class JavaScriptSerializer
 {

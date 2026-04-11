@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 
 use Generator;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
 use RuntimeException;
 
 class Locator

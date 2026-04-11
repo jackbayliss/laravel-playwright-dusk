@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Support;
+namespace JackBayliss\LaravelPlaywrightDusk\Support;
 
 use RuntimeException;
 

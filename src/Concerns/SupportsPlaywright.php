@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Concerns;
+namespace JackBayliss\LaravelPlaywrightDusk\Concerns;
 
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\BrowserFactory;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Client;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Config;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Servers\PlaywrightNpmServer;
-use Jackbayliss\LaravelPlaywrightDusk\Support\Port;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\BrowserFactory;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Client;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Config;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Servers\PlaywrightNpmServer;
+use JackBayliss\LaravelPlaywrightDusk\Support\Port;
 use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\BeforeClass;
 

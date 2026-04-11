@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 
 use Amp\Websocket\Client\WebsocketConnection;
 use Generator;
-use Jackbayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
+use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
 use PHPUnit\Framework\ExpectationFailedException;
 
 use function Amp\Websocket\Client\connect;

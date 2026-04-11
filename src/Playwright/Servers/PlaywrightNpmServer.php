@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Jackbayliss\LaravelPlaywrightDusk\Playwright\Servers;
+namespace JackBayliss\LaravelPlaywrightDusk\Playwright\Servers;
 
-use Jackbayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightNotInstalledException;
-use Jackbayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
+use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightNotInstalledException;
+use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
