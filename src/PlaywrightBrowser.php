@@ -124,10 +124,33 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function check($field, $value = null)
+    {
+        $this->playwrightPage->locator($this->resolveCheckboxSelector($field, $value))->check();
+
+        return $this;
+    }
+
+    public function uncheck($field, $value = null)
+    {
+        $this->playwrightPage->locator($this->resolveCheckboxSelector($field, $value))->uncheck();
+
+        return $this;
+    }
+
+    public function radio($field, $value)
+    {
+        $this->playwrightPage->locator($this->resolveRadioSelector($field, $value))->click();
+
+        return $this;
+    }
+
     public function assertChecked($field, $value = null): static
     {
+        $selector = $this->resolveCheckboxSelector($field, $value);
+
         \PHPUnit\Framework\Assert::assertTrue(
-            $this->resolveCheckboxLocator($field, $value)->isChecked(),
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Expected checkbox [{$field}] to be checked, but it wasn't."
         );
 
@@ -136,9 +159,35 @@ class PlaywrightBrowser extends Browser
 
     public function assertNotChecked($field, $value = null): static
     {
+        $selector = $this->resolveCheckboxSelector($field, $value);
+
         \PHPUnit\Framework\Assert::assertFalse(
-            $this->resolveCheckboxLocator($field, $value)->isChecked(),
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
             "Checkbox [{$field}] was unexpectedly checked."
+        );
+
+        return $this;
+    }
+
+    public function assertRadioSelected($field, $value): static
+    {
+        $selector = $this->resolveRadioSelector($field, $value);
+
+        \PHPUnit\Framework\Assert::assertTrue(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
+            "Expected radio [{$field}] to be selected, but it wasn't."
+        );
+
+        return $this;
+    }
+
+    public function assertRadioNotSelected($field, $value = null): static
+    {
+        $selector = $this->resolveRadioSelector($field, $value);
+
+        \PHPUnit\Framework\Assert::assertFalse(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.checked : false; }', $selector),
+            "Radio [{$field}] was unexpectedly selected."
         );
 
         return $this;
@@ -458,6 +507,34 @@ class PlaywrightBrowser extends Browser
         dump($this->playwrightPage->content());
         $this->quit();
         exit;
+    }
+
+    private function resolveRadioSelector(string $field, mixed $value): string
+    {
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            return $this->resolver->format($field);
+        }
+
+        $selector = "input[type=radio][name='{$field}']";
+        if ($value !== null) {
+            $selector .= "[value='{$value}']";
+        }
+
+        return $this->resolver->format($selector);
+    }
+
+    private function resolveCheckboxSelector(string $field, mixed $value): string
+    {
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            return $this->resolver->format($field);
+        }
+
+        $selector = "input[type=checkbox][name='{$field}']";
+        if ($value !== null) {
+            $selector .= "[value='{$value}']";
+        }
+
+        return $this->resolver->format($selector);
     }
 
     private function getSelectOptionValues(string $field): array
