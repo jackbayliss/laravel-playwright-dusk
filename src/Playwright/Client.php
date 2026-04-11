@@ -22,7 +22,7 @@ class Client
     public static function instance(): self
     {
         if (! self::$instance instanceof self) {
-            self::$instance = new self();
+            self::$instance = new self;
         }
 
         return self::$instance;
@@ -80,7 +80,7 @@ class Client
                 $message = $response['error']['error']['message'];
 
                 if (str_contains($message, 'Playwright was just installed or updated')) {
-                    throw new PlaywrightOutdatedException();
+                    throw new PlaywrightOutdatedException;
                 }
 
                 throw new ExpectationFailedException($message);

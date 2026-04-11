@@ -51,7 +51,7 @@ class PlaywrightNpmServer
 
         if (! $this->isRunning()) {
             $this->ensurePlaywrightIsInstalled();
-            throw new PlaywrightNotInstalledException();
+            throw new PlaywrightNotInstalledException;
         }
 
         AlreadyStartedPlaywrightServer::persist($this->host, $this->port);
@@ -106,12 +106,12 @@ class PlaywrightNpmServer
         $check->run();
 
         if (! $check->isSuccessful()) {
-            throw new PlaywrightNotInstalledException();
+            throw new PlaywrightNotInstalledException;
         }
 
         if (preg_match('/Version\s+(\d+\.\d+\.\d+)/', $check->getOutput(), $matches)) {
             if (version_compare($matches[1], self::MINIMUM_VERSION, '<')) {
-                throw new PlaywrightOutdatedException();
+                throw new PlaywrightOutdatedException;
             }
         }
     }

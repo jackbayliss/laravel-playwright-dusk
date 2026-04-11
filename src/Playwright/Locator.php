@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
 
 use Generator;
+use Jackbayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
 use RuntimeException;
 
 class Locator
@@ -279,7 +280,7 @@ class Locator
     {
         foreach ($response as $message) {
             if (isset($message['result']['value'])) {
-                return \Jackbayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer::parseValue($message['result']['value']);
+                return JavaScriptSerializer::parseValue($message['result']['value']);
             }
         }
 

@@ -7,10 +7,10 @@ namespace Jackbayliss\LaravelPlaywrightDusk;
 use Exception;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
-use Laravel\Dusk\Browser;
-use Laravel\Dusk\Concerns\ProvidesBrowser;
 use Jackbayliss\LaravelPlaywrightDusk\Concerns\SupportsPlaywright;
 use Jackbayliss\LaravelPlaywrightDusk\Playwright\Config;
+use Laravel\Dusk\Browser;
+use Laravel\Dusk\Concerns\ProvidesBrowser;
 
 /**
  * Base test case for Playwright-backed Dusk tests.

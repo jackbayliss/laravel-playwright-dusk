@@ -12,5 +12,6 @@ Route::get('/form', function () {
 
 Route::post('/form', function () {
     $name = request('name');
+
     return redirect('/')->with('message', "Hello, {$name}!");
 })->name('form.submit');

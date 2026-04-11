@@ -205,7 +205,7 @@ class PlaywrightDriver
     {
         // Wrap the script in a self-invoking function so WebDriver-style
         // scripts ("return document.title") work in Playwright's evaluate().
-        $wrapped = "(function(args) { {$script} })(".json_encode($arguments).")";
+        $wrapped = "(function(args) { {$script} })(".json_encode($arguments).')';
 
         return $this->page->evaluate($wrapped);
     }
@@ -213,7 +213,7 @@ class PlaywrightDriver
     public function executeAsyncScript(string $script, array $arguments = []): mixed
     {
         // Wrap as an async IIFE.
-        $wrapped = "(async function(args) { {$script} })(".json_encode($arguments).")";
+        $wrapped = "(async function(args) { {$script} })(".json_encode($arguments).')';
 
         return $this->page->evaluate($wrapped);
     }

@@ -6,7 +6,6 @@ namespace Jackbayliss\LaravelPlaywrightDusk\Playwright\Support;
 
 class JavaScriptSerializer
 {
-    /** @param mixed $arg */
     public static function serializeArgument(mixed $arg): array
     {
         return [
@@ -53,6 +52,7 @@ class JavaScriptSerializer
             foreach ($value['o'] as $entry) {
                 $result[$entry['k']] = self::parseValue($entry['v']);
             }
+
             return $result;
         }
 
@@ -86,6 +86,7 @@ class JavaScriptSerializer
             foreach ($value as $k => $v) {
                 $entries[] = ['k' => (string) $k, 'v' => self::serializeValue($v)];
             }
+
             return ['o' => $entries];
         }
 

@@ -12,7 +12,7 @@ class BasicTest extends TestCase
     {
         $this->browse(function ($browser) {
             $browser->visit('/')
-                    ->assertSee('Welcome');
+                ->assertSee('Welcome');
         });
     }
 
@@ -20,9 +20,9 @@ class BasicTest extends TestCase
     {
         $this->browse(function ($browser) {
             $browser->visit('/')
-                    ->click('#go-to-form')
-                    ->assertPathIs('/form')
-                    ->assertSee('Say Hello');
+                ->click('#go-to-form')
+                ->assertPathIs('/form')
+                ->assertSee('Say Hello');
         });
     }
 
@@ -30,10 +30,10 @@ class BasicTest extends TestCase
     {
         $this->browse(function ($browser) {
             $browser->visit('/form')
-                    ->type('name', 'Taylor')
-                    ->click('#submit')
-                    ->assertPathIs('/')
-                    ->assertSee('Hello, Taylor!');
+                ->type('name', 'Taylor')
+                ->click('#submit')
+                ->assertPathIs('/')
+                ->assertSee('Hello, Taylor!');
         });
     }
 
@@ -41,7 +41,7 @@ class BasicTest extends TestCase
     {
         $this->browse(function ($browser) {
             $browser->visit('/')
-                    ->assertTitle('Playwright Dusk Test App');
+                ->assertTitle('Playwright Dusk Test App');
         });
     }
 

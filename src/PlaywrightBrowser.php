@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Jackbayliss\LaravelPlaywrightDusk;
 
 use Closure;
-use Facebook\WebDriver\WebDriverBy;
 use Illuminate\Support\Arr;
+use Jackbayliss\LaravelPlaywrightDusk\Playwright\Locator;
+use Jackbayliss\LaravelPlaywrightDusk\Playwright\Page;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Component;
 use Laravel\Dusk\ElementResolver;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Locator;
-use Jackbayliss\LaravelPlaywrightDusk\Playwright\Page;
 
 /**
  * A Dusk Browser backed by Playwright instead of WebDriver.
