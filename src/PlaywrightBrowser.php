@@ -124,6 +124,235 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function assertSeeIn($selector, $text, $ignoreCase = false): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $content = (string) $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.innerText : ""; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertTrue(
+            $ignoreCase ? str_contains(mb_strtolower($content), mb_strtolower((string) $text)) : str_contains($content, (string) $text),
+            "Did not see expected text [{$text}] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertDontSeeIn($selector, $text, $ignoreCase = false): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $content = (string) $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.innerText : ""; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertFalse(
+            $ignoreCase ? str_contains(mb_strtolower($content), mb_strtolower((string) $text)) : str_contains($content, (string) $text),
+            "Saw unexpected text [{$text}] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertSeeAnythingIn($selector): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $content = (string) $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.innerText : ""; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertNotEmpty(
+            $content,
+            "Saw unexpected text [''] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertSeeNothingIn($selector): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $content = (string) $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.innerText : ""; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertEmpty(
+            $content,
+            "Did not see expected text [''] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertAttribute($selector, $attribute, $value): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(args) => { const el = document.querySelector(args[0]); return el ? el.getAttribute(args[1]) : null; }',
+            [$fullSelector, $attribute]
+        );
+
+        \PHPUnit\Framework\Assert::assertNotNull(
+            $actual,
+            "Did not see expected attribute [{$attribute}] within element [{$fullSelector}]."
+        );
+        \PHPUnit\Framework\Assert::assertEquals(
+            $value,
+            $actual,
+            "Expected '{$attribute}' attribute [{$value}] does not equal actual value [{$actual}]."
+        );
+
+        return $this;
+    }
+
+    public function assertAttributeMissing($selector, $attribute): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(args) => { const el = document.querySelector(args[0]); return el ? el.getAttribute(args[1]) : null; }',
+            [$fullSelector, $attribute]
+        );
+
+        \PHPUnit\Framework\Assert::assertNull(
+            $actual,
+            "Saw unexpected attribute [{$attribute}] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertAttributeContains($selector, $attribute, $value): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(args) => { const el = document.querySelector(args[0]); return el ? el.getAttribute(args[1]) : null; }',
+            [$fullSelector, $attribute]
+        );
+
+        \PHPUnit\Framework\Assert::assertNotNull(
+            $actual,
+            "Did not see expected attribute [{$attribute}] within element [{$fullSelector}]."
+        );
+        \PHPUnit\Framework\Assert::assertStringContainsString(
+            $value,
+            $actual,
+            "Attribute '{$attribute}' does not contain [{$value}]. Full attribute value was [{$actual}]."
+        );
+
+        return $this;
+    }
+
+    public function assertAttributeDoesntContain($selector, $attribute, $value): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(args) => { const el = document.querySelector(args[0]); return el ? el.getAttribute(args[1]) : null; }',
+            [$fullSelector, $attribute]
+        );
+
+        if ($actual === null) {
+            return $this;
+        }
+
+        \PHPUnit\Framework\Assert::assertStringNotContainsString(
+            $value,
+            $actual,
+            "Attribute '{$attribute}' contains [{$value}]. Full attribute value was [{$actual}]."
+        );
+
+        return $this;
+    }
+
+    public function assertValue($selector, $value): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el && "value" in el ? el.value : null; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertEquals(
+            $value,
+            $actual,
+            "Did not see expected value [{$value}] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertValueIsNot($selector, $value): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el && "value" in el ? el.value : null; }',
+            $fullSelector
+        );
+
+        \PHPUnit\Framework\Assert::assertNotEquals(
+            $value,
+            $actual,
+            "Saw unexpected value [{$value}] within element [{$fullSelector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertEnabled($field): static
+    {
+        $selector = $this->resolveFieldSelector($field);
+
+        \PHPUnit\Framework\Assert::assertFalse(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : true; }', $selector),
+            "Expected element [{$field}] to be enabled, but it wasn't."
+        );
+
+        return $this;
+    }
+
+    public function assertDisabled($field): static
+    {
+        $selector = $this->resolveFieldSelector($field);
+
+        \PHPUnit\Framework\Assert::assertTrue(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : false; }', $selector),
+            "Expected element [{$field}] to be disabled, but it wasn't."
+        );
+
+        return $this;
+    }
+
+    public function assertButtonEnabled($button): static
+    {
+        $selector = $this->resolver->format(
+            preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
+        );
+
+        \PHPUnit\Framework\Assert::assertFalse(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : true; }', $selector),
+            "Expected button [{$button}] to be enabled, but it wasn't."
+        );
+
+        return $this;
+    }
+
+    public function assertButtonDisabled($button): static
+    {
+        $selector = $this->resolver->format(
+            preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
+        );
+
+        \PHPUnit\Framework\Assert::assertTrue(
+            (bool) $this->playwrightPage->evaluate('(s) => { const el = document.querySelector(s); return el ? el.disabled : false; }', $selector),
+            "Expected button [{$button}] to be disabled, but it wasn't."
+        );
+
+        return $this;
+    }
+
     public function check($field, $value = null)
     {
         $this->playwrightPage->locator($this->resolveCheckboxSelector($field, $value))->check();
@@ -298,7 +527,9 @@ class PlaywrightBrowser extends Browser
 
     public function type($field, $value)
     {
-        $this->resolveTypingLocator($field)->fill($value);
+        $locator = $this->resolveTypingLocator($field);
+        $locator->clear();
+        $locator->type((string) $value);
 
         return $this;
     }
