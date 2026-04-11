@@ -104,6 +104,16 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function present($selector): bool
+    {
+        $cssSelector = $this->resolver->format($selector);
+
+        return (bool) $this->playwrightPage->evaluate(
+            '(s) => document.querySelectorAll(s).length > 0',
+            $cssSelector,
+        );
+    }
+
     public function assertSelectHasOptions($field, array $values): static
     {
         $available = $this->getSelectOptionValues($field);

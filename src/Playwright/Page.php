@@ -206,13 +206,15 @@ class Page
 
     private function processResultResponse(Generator $response): mixed
     {
+        $result = null;
+
         foreach ($response as $message) {
             if (isset($message['result']['value'])) {
-                return JavaScriptSerializer::parseValue($message['result']['value']);
+                $result = JavaScriptSerializer::parseValue($message['result']['value']);
             }
         }
 
-        return null;
+        return $result;
     }
 
     private function processStringResponse(Generator $response): string

@@ -274,13 +274,15 @@ class Locator
 
     private function processResultResponse(Generator $response): mixed
     {
+        $result = null;
+
         foreach ($response as $message) {
             if (isset($message['result']['value'])) {
-                return JavaScriptSerializer::parseValue($message['result']['value']);
+                $result = JavaScriptSerializer::parseValue($message['result']['value']);
             }
         }
 
-        return null;
+        return $result;
     }
 
     private function processStringResponse(Generator $response): string
@@ -315,17 +317,19 @@ class Locator
 
     private function processElementCreationResponse(Generator $response): ?Element
     {
+        $element = null;
+
         foreach ($response as $message) {
             if (
                 isset($message['method'], $message['params']['type'], $message['params']['guid'])
                 && $message['method'] === '__create__'
                 && $message['params']['type'] === 'ElementHandle'
             ) {
-                return new Element($message['params']['guid']);
+                $element = new Element($message['params']['guid']);
             }
         }
 
-        return null;
+        return $element;
     }
 
     private function processBinaryResponse(Generator $response): string
