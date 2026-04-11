@@ -9,11 +9,10 @@ class JavaScriptSerializer
     /** @param mixed $arg */
     public static function serializeArgument(mixed $arg): array
     {
-        if ($arg === null) {
-            return ['value' => ['v' => 'undefined']];
-        }
-
-        return ['value' => self::serializeValue($arg)];
+        return [
+            'value' => self::serializeValue($arg),
+            'handles' => [],
+        ];
     }
 
     public static function parseValue(mixed $value): mixed
