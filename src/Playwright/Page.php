@@ -116,6 +116,21 @@ class Page
         return $this->processResultResponse($response);
     }
 
+    /**
+     * Evaluate a JS expression that returns a Promise and await its resolution.
+     * Use this when the expression needs to wait for async events (e.g. transitionend).
+     */
+    public function evaluateAsync(string $expression, mixed $arg = null): mixed
+    {
+        $response = $this->sendMessage('evaluateExpression', [
+            'expression' => $expression,
+            'arg' => JavaScriptSerializer::serializeArgument($arg),
+            'awaitPromise' => true,
+        ]);
+
+        return $this->processResultResponse($response);
+    }
+
     public function waitForLoadState(string $state = 'load'): self
     {
         Client::instance()->execute($this->guid, 'waitForLoadState', ['state' => $state]);

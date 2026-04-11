@@ -301,6 +301,57 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function waitUntilEnabled($selector, $seconds = null)
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $message = $this->formatTimeOutMessage('Waited %s seconds for element to be enabled', $selector);
+
+        return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
+            return ! (bool) $this->playwrightPage->evaluate(
+                '(s) => { const el = document.querySelector(s); return el ? el.disabled : true; }',
+                $fullSelector
+            );
+        }, $message);
+    }
+
+    public function waitUntilDisabled($selector, $seconds = null)
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $message = $this->formatTimeOutMessage('Waited %s seconds for element to be disabled', $selector);
+
+        return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
+            return (bool) $this->playwrightPage->evaluate(
+                '(s) => { const el = document.querySelector(s); return el ? el.disabled : false; }',
+                $fullSelector
+            );
+        }, $message);
+    }
+
+    public function waitForEvent($type, $target = null, $seconds = null)
+    {
+        $seconds = is_null($seconds) ? static::$waitSeconds : $seconds;
+
+        if ($target === null || $target === 'document') {
+            $targetJs = 'document';
+        } elseif ($target === 'window') {
+            $targetJs = 'window';
+        } else {
+            $targetJs = 'document.querySelector(' . json_encode($this->resolver->format($target)) . ')';
+        }
+
+        $this->playwrightPage->evaluateAsync(
+            "(args) => new Promise((resolve) => {
+                const el = args[0] === 'document' ? document : (args[0] === 'window' ? window : document.querySelector(args[0]));
+                if (!el) { resolve(); return; }
+                el.addEventListener(args[1], resolve, { once: true });
+                setTimeout(resolve, args[2] * 1000);
+            })",
+            [$target ?? 'document', $type, $seconds]
+        );
+
+        return $this;
+    }
+
     public function assertEnabled($field): static
     {
         $selector = $this->resolveFieldSelector($field);
@@ -462,15 +513,33 @@ class PlaywrightBrowser extends Browser
 
     public function assertSelected($field, $value): static
     {
-        $element = $this->resolver->resolveForSelection($field);
-        assert($element instanceof PlaywrightElement);
-
-        $selected = $element->getAttribute('value');
+        $selector = $this->resolveSelectSelector($field);
+        $selected = $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.value : null; }',
+            $selector
+        );
 
         \PHPUnit\Framework\Assert::assertEquals(
             (string) $value,
             (string) $selected,
-            "Expected value [{$value}] to be selected for [{$field}], but [{$selected}] was selected.\nFull selector: [{$this->resolver->format($field)}]."
+            "Expected value [{$value}] to be selected for [{$field}], but [{$selected}] was selected.\nFull selector: [{$selector}]."
+        );
+
+        return $this;
+    }
+
+    public function assertNotSelected($field, $value): static
+    {
+        $selector = $this->resolveSelectSelector($field);
+        $selected = $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.value : null; }',
+            $selector
+        );
+
+        \PHPUnit\Framework\Assert::assertNotEquals(
+            (string) $value,
+            (string) $selected,
+            "Unexpected value [{$value}] selected for [{$field}]."
         );
 
         return $this;
@@ -478,17 +547,7 @@ class PlaywrightBrowser extends Browser
 
     public function select($field, $value = null)
     {
-        // If $field looks like a CSS selector (contains #, ., [, etc.) use it directly
-        // rather than going through resolveForSelection, which incorrectly tries
-        // `select[name='$field']` first — and since PlaywrightDriver::findElement never
-        // throws, that wrong locator would always win.
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
-            $locator = $this->playwrightPage->locator($this->resolver->format($field));
-        } else {
-            $element = $this->resolver->resolveForSelection($field);
-            assert($element instanceof PlaywrightElement);
-            $locator = $element->getLocator();
-        }
+        $locator = $this->playwrightPage->locator($this->resolveSelectSelector($field));
 
         if (func_num_args() === 1) {
             $optionLocator = $locator->locator('option:not([disabled])');
@@ -510,13 +569,7 @@ class PlaywrightBrowser extends Browser
 
     public function multiSelect($field, array $values)
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
-            $locator = $this->playwrightPage->locator($this->resolver->format($field));
-        } else {
-            $element = $this->resolver->resolveForSelection($field);
-            assert($element instanceof PlaywrightElement);
-            $locator = $element->getLocator();
-        }
+        $locator = $this->playwrightPage->locator($this->resolveSelectSelector($field));
 
         $locator->selectOption(
             array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : (string) $v, $values)
@@ -789,6 +842,15 @@ class PlaywrightBrowser extends Browser
         dump($this->playwrightPage->content());
         $this->quit();
         exit;
+    }
+
+    private function resolveSelectSelector(string $field): string
+    {
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            return $this->resolver->format($field);
+        }
+
+        return $this->resolver->format("select[name='{$field}']");
     }
 
     private function resolveFieldSelector(string $field): string

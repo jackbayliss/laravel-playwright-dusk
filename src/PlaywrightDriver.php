@@ -140,6 +140,18 @@ class PlaywrightDriver
 
                 return [];
             }
+
+            public function timeouts(): object
+            {
+                return new class
+                {
+                    public function setScriptTimeout(mixed $seconds): void {}
+
+                    public function implicitlyWait(mixed $seconds): void {}
+
+                    public function pageLoadTimeout(mixed $seconds): void {}
+                };
+            }
         };
     }
 
