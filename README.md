@@ -7,7 +7,7 @@ A [Playwright](https://playwright.dev/) driver for [Laravel Dusk](https://larave
 
 Write your Dusk tests exactly as you always have. This package swaps the browser driver under the hood, replacing ChromeDriver with Playwright's Chromium.
 
-If you're on Pest, check out [pest-plugin-browser](https://github.com/pestphp/pest-plugin-browser) instead. This package is for teams that want to stay on PHPUnit.
+If you're on Pest, check out [pest-plugin-browser](https://github.com/pestphp/pest-plugin-browser) instead. This package is for teams that are currently using PHPUnit.
 
 ## Requirements
 
