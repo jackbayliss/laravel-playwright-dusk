@@ -305,6 +305,21 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function waitFor($selector, $seconds = null)
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $message = $this->formatTimeOutMessage('Waited %s seconds for selector', $selector);
+
+        return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
+            // Use querySelectorAll so this works for non-rendered elements (e.g. <option>)
+            // that Playwright's isVisible() always returns false for.
+            return (bool) $this->playwrightPage->evaluate(
+                '(s) => document.querySelectorAll(s).length > 0',
+                $fullSelector
+            );
+        }, $message);
+    }
+
     public function waitUntilEnabled($selector, $seconds = null)
     {
         $fullSelector = $this->resolver->format($selector);
@@ -484,6 +499,37 @@ class PlaywrightBrowser extends Browser
         return (bool) $this->playwrightPage->evaluate(
             '(s) => document.querySelectorAll(s).length > 0',
             $cssSelector,
+        );
+    }
+
+    public function assertCount($selector, $expected): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $actual = (int) $this->playwrightPage->evaluate(
+            '(s) => document.querySelectorAll(s).length',
+            $fullSelector
+        );
+
+        Assert::assertEquals(
+            $expected,
+            $actual,
+            "Expected element [{$fullSelector}] exactly {$expected} times."
+        );
+
+        return $this;
+    }
+
+    public function seeLink($link): bool
+    {
+        $selector = $this->resolver->format('a') ?: 'a';
+
+        return (bool) $this->playwrightPage->evaluate(
+            '(args) => Array.from(document.querySelectorAll(args[0])).some(function (el) {
+                var text = el.innerText || el.textContent || "";
+                var style = window.getComputedStyle(el);
+                return text.includes(args[1]) && style.display !== "none" && style.visibility !== "hidden";
+            })',
+            [$selector, $link]
         );
     }
 
