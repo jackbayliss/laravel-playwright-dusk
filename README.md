@@ -1,8 +1,13 @@
+> [!WARNING]  
+> This isn't confirmed to work, there may be edge cases so try it out and create an issue if something is broken!
+
 # Laravel Playwright Dusk
 
 A [Playwright](https://playwright.dev/) driver for [Laravel Dusk](https://laravel.com/docs/dusk). Same API, powered by Playwright.
 
 Write your Dusk tests exactly as you always have. This package swaps the browser driver under the hood, replacing ChromeDriver with Playwright's Chromium.
+
+If you're on Pest, check out [pest-plugin-browser](https://github.com/pestphp/pest-plugin-browser) instead. This package is for teams that want to stay on PHPUnit.
 
 ## Requirements
 
@@ -85,6 +90,10 @@ DUSK_HEADLESS_DISABLED=1 vendor/bin/phpunit
 
 The package starts a Playwright server (`playwright run-server`) over a local WebSocket before the test class begins, connects a PHP WebSocket client to it, and maps every Dusk driver call (`click`, `type`, `executeScript`, etc.) to the equivalent Playwright protocol message. A fresh browser context and page are created for each `browse()` callback, giving the same isolation semantics as Dusk.
 
+## Running in CI
+
+See the [Workflow the project uses](https://github.com/jackbayliss/laravel-playwright-dusk/blob/beb0a017555e059c94a326f160955e6c3da93157/.github/workflows/tests.yml#L37-L50)
+
 ## Contributing
 
 Pull requests are welcome. Make sure the test suite passes before opening a PR:
@@ -94,12 +103,19 @@ Pull requests are welcome. Make sure the test suite passes before opening a PR:
 composer install
 composer run setup
 
+# Ensure you lint
+composer run lint
+
 # Start the workbench dev server
 php -S 127.0.0.1:8000 -t workbench/public workbench/public/index.php &
 
 # Run tests
 composer test
 ```
+
+## Credits
+
+A lot of the Playwright WebSocket communication layer in this package is heavily inspired by [Pest's browser plugin](https://github.com/pestphp/pest-plugin-browser). Huge credit to the Pest team for figuring out that side of things.
 
 ## License
 
