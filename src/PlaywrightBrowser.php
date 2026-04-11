@@ -296,6 +296,57 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function type($field, $value)
+    {
+        $this->resolveTypingLocator($field)->fill($value);
+
+        return $this;
+    }
+
+    public function append($field, $value)
+    {
+        $this->resolveTypingLocator($field)->type((string) $value);
+
+        return $this;
+    }
+
+    public function clear($field)
+    {
+        $this->resolveTypingLocator($field)->clear();
+
+        return $this;
+    }
+
+    public function inputValue($field)
+    {
+        $selector = preg_match('/[#.\[\]>~+]/', $field)
+            ? $this->resolver->format($field)
+            : $this->resolver->format("input[name='{$field}'], textarea[name='{$field}']");
+
+        return (string) $this->playwrightPage->evaluate(
+            '(s) => { const el = document.querySelector(s); return el ? el.value : ""; }',
+            $selector
+        );
+    }
+
+    public function press($button)
+    {
+        $this->resolveButtonLocator($button)->click();
+
+        return $this;
+    }
+
+    public function attach($field, $path)
+    {
+        $selector = preg_match('/[#.\[\]>~+]/', $field)
+            ? $this->resolver->format($field)
+            : $this->resolver->format("input[type=file][name='{$field}']");
+
+        $this->playwrightPage->locator($selector)->setInputFiles($path);
+
+        return $this;
+    }
+
     public function click($selector = null)
     {
         if (is_null($selector)) {
@@ -507,6 +558,31 @@ class PlaywrightBrowser extends Browser
         dump($this->playwrightPage->content());
         $this->quit();
         exit;
+    }
+
+    private function resolveTypingLocator(string $field): Locator
+    {
+        if (preg_match('/[#.\[\]>~+]/', $field)) {
+            return $this->playwrightPage->locator($this->resolver->format($field));
+        }
+
+        return $this->playwrightPage->locator(
+            $this->resolver->format("input[name='{$field}'], textarea[name='{$field}']")
+        );
+    }
+
+    private function resolveButtonLocator(string $button): Locator
+    {
+        if (preg_match('/[#.\[\]>~+]/', $button)) {
+            return $this->playwrightPage->locator($this->resolver->format($button));
+        }
+
+        return $this->playwrightPage->locator($this->resolver->format(implode(', ', [
+            "button:has-text('{$button}')",
+            "input[type=submit][value='{$button}']",
+            "input[type=button][value='{$button}']",
+            "button[name='{$button}']",
+        ])));
     }
 
     private function resolveRadioSelector(string $field, mixed $value): string
