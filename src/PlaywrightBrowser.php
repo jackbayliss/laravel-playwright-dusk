@@ -104,6 +104,34 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function assertSelectHasOptions($field, array $values): static
+    {
+        $available = $this->getSelectOptionValues($field);
+        $found = array_values(array_filter($values, fn ($v) => in_array((string) $v, $available)));
+
+        \PHPUnit\Framework\Assert::assertCount(
+            count($values),
+            $found,
+            'Expected options ['.implode(',', $values)."] for selection field [{$field}] to be available."
+        );
+
+        return $this;
+    }
+
+    public function assertSelectMissingOptions($field, array $values): static
+    {
+        $available = $this->getSelectOptionValues($field);
+        $found = array_values(array_filter($values, fn ($v) => in_array((string) $v, $available)));
+
+        \PHPUnit\Framework\Assert::assertCount(
+            0,
+            $found,
+            'Unexpected options ['.implode(',', $values)."] for selection field [{$field}]."
+        );
+
+        return $this;
+    }
+
     public function assertSelected($field, $value): static
     {
         $element = $this->resolver->resolveForSelection($field);
@@ -368,6 +396,21 @@ class PlaywrightBrowser extends Browser
         dump($this->playwrightPage->content());
         $this->quit();
         exit;
+    }
+
+    private function getSelectOptionValues(string $field): array
+    {
+        $selector = $this->resolver->format($field);
+
+        $values = $this->playwrightPage->evaluate(
+            "(selector) => {
+                const el = document.querySelector(selector);
+                return el ? Array.from(el.options).map(o => o.value) : [];
+            }",
+            $selector,
+        );
+
+        return is_array($values) ? array_map('strval', $values) : [];
     }
 
     /**
