@@ -104,6 +104,26 @@ class PlaywrightBrowser extends Browser
         return $this;
     }
 
+    public function assertPresent($selector): static
+    {
+        \PHPUnit\Framework\Assert::assertTrue(
+            $this->present($selector),
+            "Element [{$this->resolver->format($selector)}] is not present."
+        );
+
+        return $this;
+    }
+
+    public function assertNotPresent($selector): static
+    {
+        \PHPUnit\Framework\Assert::assertFalse(
+            $this->present($selector),
+            "Element [{$this->resolver->format($selector)}] is present."
+        );
+
+        return $this;
+    }
+
     public function present($selector): bool
     {
         $cssSelector = $this->resolver->format($selector);
