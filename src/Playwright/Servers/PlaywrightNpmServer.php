@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
 
 class PlaywrightNpmServer
 {
-    private const string MINIMUM_VERSION = '1.49.0';
+    private const MINIMUM_VERSION = '1.49.0';
 
     private ?Process $process = null;
 
