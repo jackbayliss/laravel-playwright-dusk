@@ -311,10 +311,65 @@ class PlaywrightBrowser extends Browser
         $message = $this->formatTimeOutMessage('Waited %s seconds for selector', $selector);
 
         return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
-            // Use querySelectorAll so this works for non-rendered elements (e.g. <option>)
-            // that Playwright's isVisible() always returns false for.
             return (bool) $this->playwrightPage->evaluate(
-                '(s) => document.querySelectorAll(s).length > 0',
+                '(s) => {
+                    const els = document.querySelectorAll(s);
+                    if (els.length === 0) return false;
+                    // Non-rendered elements are valid without layout dimensions
+                    const nonRendered = ["OPTION", "DATALIST", "TEMPLATE", "SCRIPT", "STYLE"];
+                    return Array.from(els).some(el => {
+                        if (nonRendered.includes(el.tagName)) return true;
+                        const style = window.getComputedStyle(el);
+                        if (style.display === "none" || style.visibility === "hidden") return false;
+                        const rect = el.getBoundingClientRect();
+                        return rect.width > 0 || rect.height > 0;
+                    });
+                }',
+                $fullSelector
+            );
+        }, $message);
+    }
+
+    public function assertMissing($selector): static
+    {
+        $fullSelector = $this->resolver->format($selector);
+
+        $missing = (bool) $this->playwrightPage->evaluate(
+            '(s) => {
+                const els = document.querySelectorAll(s);
+                if (els.length === 0) return true;
+                return Array.from(els).every(el => {
+                    const style = window.getComputedStyle(el);
+                    if (style.display === "none" || style.visibility === "hidden") return true;
+                    const rect = el.getBoundingClientRect();
+                    return rect.width === 0 && rect.height === 0;
+                });
+            }',
+            $fullSelector
+        );
+
+        Assert::assertTrue($missing, "Saw unexpected element [{$fullSelector}].");
+
+        return $this;
+    }
+
+    public function waitUntilMissing($selector, $seconds = null)
+    {
+        $fullSelector = $this->resolver->format($selector);
+        $message = $this->formatTimeOutMessage('Waited %s seconds for removal of selector', $selector);
+
+        return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
+            return (bool) $this->playwrightPage->evaluate(
+                '(s) => {
+                    const els = document.querySelectorAll(s);
+                    if (els.length === 0) return true;
+                    return Array.from(els).every(el => {
+                        const style = window.getComputedStyle(el);
+                        if (style.display === "none" || style.visibility === "hidden") return true;
+                        const rect = el.getBoundingClientRect();
+                        return rect.width === 0 && rect.height === 0;
+                    });
+                }',
                 $fullSelector
             );
         }, $message);
@@ -398,7 +453,7 @@ class PlaywrightBrowser extends Browser
     public function assertButtonEnabled($button): static
     {
         $selector = $this->resolver->format(
-            preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
+            $this->isFormFieldName($button) ? "button[name='{$button}'], input[type=submit][name='{$button}']" : $button
         );
 
         Assert::assertFalse(
@@ -412,7 +467,7 @@ class PlaywrightBrowser extends Browser
     public function assertButtonDisabled($button): static
     {
         $selector = $this->resolver->format(
-            preg_match('/[#.\[\]>~+]/', $button) ? $button : "button[name='{$button}'], input[type=submit][name='{$button}']"
+            $this->isFormFieldName($button) ? "button[name='{$button}'], input[type=submit][name='{$button}']" : $button
         );
 
         Assert::assertTrue(
@@ -653,9 +708,9 @@ class PlaywrightBrowser extends Browser
 
     public function inputValue($field)
     {
-        $selector = preg_match('/[#.\[\]>~+]/', $field)
-            ? $this->resolver->format($field)
-            : $this->resolver->format("input[name='{$field}'], textarea[name='{$field}']");
+        $selector = $this->isFormFieldName($field)
+            ? $this->resolver->format("input[name='{$field}'], textarea[name='{$field}']")
+            : $this->resolver->format($field);
 
         return (string) $this->playwrightPage->evaluate(
             '(s) => { const el = document.querySelector(s); return el ? el.value : ""; }',
@@ -672,9 +727,9 @@ class PlaywrightBrowser extends Browser
 
     public function attach($field, $path)
     {
-        $selector = preg_match('/[#.\[\]>~+]/', $field)
-            ? $this->resolver->format($field)
-            : $this->resolver->format("input[type=file][name='{$field}']");
+        $selector = $this->isFormFieldName($field)
+            ? $this->resolver->format("input[type=file][name='{$field}']")
+            : $this->resolver->format($field);
 
         $this->playwrightPage->locator($selector)->setInputFiles($path);
 
@@ -947,7 +1002,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveSelectSelector(string $field): string
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
+        if (! $this->isFormFieldName($field)) {
             return $this->resolver->format($field);
         }
 
@@ -956,7 +1011,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveFieldSelector(string $field): string
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
+        if (! $this->isFormFieldName($field)) {
             return $this->resolver->format($field);
         }
 
@@ -967,7 +1022,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveTypingLocator(string $field): Locator
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
+        if (! $this->isFormFieldName($field)) {
             return $this->playwrightPage->locator($this->resolver->format($field));
         }
 
@@ -978,7 +1033,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveButtonLocator(string $button): Locator
     {
-        if (preg_match('/[#.\[\]>~+]/', $button)) {
+        if (! $this->isFormFieldName($button)) {
             return $this->playwrightPage->locator($this->resolver->format($button));
         }
 
@@ -992,7 +1047,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveRadioSelector(string $field, mixed $value): string
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
+        if (! $this->isFormFieldName($field)) {
             return $this->resolver->format($field);
         }
 
@@ -1006,7 +1061,7 @@ class PlaywrightBrowser extends Browser
 
     private function resolveCheckboxSelector(string $field, mixed $value): string
     {
-        if (preg_match('/[#.\[\]>~+]/', $field)) {
+        if (! $this->isFormFieldName($field)) {
             return $this->resolver->format($field);
         }
 
@@ -1020,7 +1075,7 @@ class PlaywrightBrowser extends Browser
 
     private function getSelectOptionValues(string $field): array
     {
-        $selector = $this->resolver->format($field);
+        $selector = $this->resolveSelectSelector($field);
 
         $values = $this->playwrightPage->evaluate(
             '(selector) => {
@@ -1042,5 +1097,17 @@ class PlaywrightBrowser extends Browser
         $formatted = $this->resolver->format($selector);
 
         return $this->playwrightPage->locator($formatted);
+    }
+
+    /**
+     * Return true if $field looks like an HTML form field name (including array notation),
+     * rather than a CSS selector.
+     *
+     * This prevents bracket characters in array-notation field names from being
+     * misidentified as CSS attribute selectors.
+     */
+    private function isFormFieldName(string $field): bool
+    {
+        return (bool) preg_match('/^[\w][\w\-]*(\[[\w\-]*\])*$/', $field);
     }
 }
