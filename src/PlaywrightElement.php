@@ -139,10 +139,10 @@ class PlaywrightElement
                 $mapped = self::mapWebDriverKey($key);
 
                 if ($mapped !== $key) {
-                    // Special key — use press()
+                    // Special key, use press()
                     $this->locator->press($mapped);
                 } else {
-                    // Printable text — type character by character
+                    // Printable text, type character by character
                     $this->locator->type($key);
                 }
             }

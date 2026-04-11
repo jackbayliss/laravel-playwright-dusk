@@ -169,7 +169,7 @@ class PlaywrightDriver
             public function defaultContent(): void
             {
                 // Playwright handles frame context through frame locators,
-                // not a global "switch" — no action needed.
+                // not a global "switch", no action needed.
             }
 
             public function frame(mixed $element): void
@@ -290,7 +290,7 @@ class PlaywrightDriver
     }
 
     // -------------------------------------------------------------------------
-    // Mouse (stub — actual mouse ops are handled in PlaywrightBrowser overrides)
+    // Mouse (stub   actual mouse ops are handled in PlaywrightBrowser overrides)
     // -------------------------------------------------------------------------
 
     public function getMouse(): object

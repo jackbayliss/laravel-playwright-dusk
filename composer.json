@@ -1,6 +1,6 @@
 {
     "name": "jackbayliss/laravel-playwright-dusk",
-    "description": "Playwright driver for Laravel Dusk — same API, powered by Playwright",
+    "description": "Playwright driver for Laravel Dusk   same API, powered by Playwright",
     "keywords": ["laravel", "dusk", "playwright", "browser", "testing"],
     "license": "MIT",
     "require": {

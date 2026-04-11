@@ -161,7 +161,7 @@ class PlaywrightBrowser extends Browser
     public function click($selector = null)
     {
         if (is_null($selector)) {
-            // Click at current mouse position — just a no-op default click.
+            // Click at current mouse position, just a no-op default click.
             $this->playwrightPage->evaluate('() => document.activeElement?.click()');
 
             return $this;

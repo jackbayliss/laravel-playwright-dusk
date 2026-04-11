@@ -15,8 +15,8 @@ use Jackbayliss\LaravelPlaywrightDusk\Playwright\Config;
 /**
  * Base test case for Playwright-backed Dusk tests.
  *
- * Extend this instead of Laravel\Dusk\TestCase. The public API is identical —
- * browse(), assertSee(), visit(), etc. — but the browser is driven by Playwright.
+ * Extend this instead of Laravel\Dusk\TestCase. The public API is identical.
+ * browse(), assertSee(), visit(), etc. all work, but the browser is driven by Playwright.
  */
 abstract class TestCase extends FoundationTestCase
 {
