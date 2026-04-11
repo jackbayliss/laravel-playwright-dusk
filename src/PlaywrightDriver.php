@@ -290,7 +290,7 @@ class PlaywrightDriver
     }
 
     // -------------------------------------------------------------------------
-    // Mouse (stub   actual mouse ops are handled in PlaywrightBrowser overrides)
+    // Mouse (actual mouse ops are handled in PlaywrightBrowser overrides)
     // -------------------------------------------------------------------------
 
     public function getMouse(): object
