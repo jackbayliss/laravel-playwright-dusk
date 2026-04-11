@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Jackbayliss\LaravelPlaywrightDusk;
+
+use Exception;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
+use Laravel\Dusk\Browser;
+use Laravel\Dusk\Concerns\ProvidesBrowser;
+use Jackbayliss\LaravelPlaywrightDusk\Concerns\SupportsPlaywright;
+use Jackbayliss\LaravelPlaywrightDusk\Playwright\Config;
+
+/**
+ * Base test case for Playwright-backed Dusk tests.
+ *
+ * Extend this instead of Laravel\Dusk\TestCase. The public API is identical —
+ * browse(), assertSee(), visit(), etc. — but the browser is driven by Playwright.
+ */
+abstract class TestCase extends FoundationTestCase
+{
+    use ProvidesBrowser, SupportsPlaywright;
+
+    /**
+     * Refresh the application and ensure the console kernel is bootstrapped
+     * so that facades, providers, and config are all wired up before setUp runs.
+     */
+    protected function refreshApplication(): void
+    {
+        $this->app = $this->createApplication();
+        $this->app->make(Kernel::class)->bootstrap();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Browser::$baseUrl = $this->baseUrl();
+        Browser::$storeScreenshotsAt = base_path('tests/Browser/screenshots');
+        Browser::$storeConsoleLogAt = base_path('tests/Browser/console');
+        Browser::$storeSourceAt = base_path('tests/Browser/source');
+
+        Browser::$userResolver = function () {
+            return $this->user();
+        };
+
+        if ($this->hasHeadlessDisabled()) {
+            Config::headed();
+        }
+    }
+
+    /**
+     * Create the Playwright driver for a new browser instance.
+     *
+     * Called by ProvidesBrowser::createWebDriver() (with retries).
+     * Each call creates a fresh browser context + page inside the shared browser.
+     */
+    protected function driver(): PlaywrightDriver
+    {
+        $browser = static::$playwrightBrowserFactory->launch();
+        $context = $browser->newContext();
+        $page = $context->newPage();
+
+        // Inject a console-log collector so storeConsoleLog() works.
+        $page->addInitScript(<<<'JS'
+            window.__playwrightDuskConsoleLogs = [];
+            ['log', 'warn', 'error', 'info', 'debug'].forEach(function(level) {
+                var _orig = console[level].bind(console);
+                console[level] = function() {
+                    var msg = Array.prototype.slice.call(arguments).join(' ');
+                    window.__playwrightDuskConsoleLogs.push({ level: level, message: msg });
+                    _orig.apply(console, arguments);
+                };
+            });
+        JS);
+
+        return new PlaywrightDriver($page, $context);
+    }
+
+    /**
+     * Wrap the driver in a PlaywrightBrowser instead of Dusk's default Browser.
+     */
+    protected function newBrowser($driver): PlaywrightBrowser
+    {
+        return new PlaywrightBrowser($driver);
+    }
+
+    /**
+     * Determine the application's base URL.
+     */
+    protected function baseUrl(): string
+    {
+        return rtrim(config('app.url'), '/');
+    }
+
+    /**
+     * Return the default user to authenticate.
+     *
+     * @throws Exception
+     */
+    protected function user(): mixed
+    {
+        throw new Exception('User resolver has not been set.');
+    }
+
+    /**
+     * Determine whether the Dusk command has disabled headless mode.
+     */
+    protected function hasHeadlessDisabled(): bool
+    {
+        return isset($_SERVER['DUSK_HEADLESS_DISABLED']) || isset($_ENV['DUSK_HEADLESS_DISABLED']);
+    }
+
+    /**
+     * Determine if the browser window should start maximized.
+     */
+    protected function shouldStartMaximized(): bool
+    {
+        return isset($_SERVER['DUSK_START_MAXIMIZED']) || isset($_ENV['DUSK_START_MAXIMIZED']);
+    }
+}

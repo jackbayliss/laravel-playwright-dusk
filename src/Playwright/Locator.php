@@ -1,0 +1,344 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Jackbayliss\LaravelPlaywrightDusk\Playwright;
+
+use Generator;
+use RuntimeException;
+
+class Locator
+{
+    public function __construct(
+        private readonly string $frameGuid,
+        private readonly string $selector,
+        private readonly bool $strictMode = false,
+    ) {}
+
+    public function selector(): string
+    {
+        return $this->selector;
+    }
+
+    public function getFrameGuid(): string
+    {
+        return $this->frameGuid;
+    }
+
+    public function isVisible(): bool
+    {
+        $response = $this->sendMessage('isVisible');
+
+        return $this->processBooleanResponse($response);
+    }
+
+    public function isChecked(): bool
+    {
+        $response = $this->sendMessage('isChecked');
+
+        return $this->processBooleanResponse($response);
+    }
+
+    public function isEnabled(): bool
+    {
+        $response = $this->sendMessage('isEnabled');
+
+        return $this->processBooleanResponse($response);
+    }
+
+    public function isDisabled(): bool
+    {
+        $response = $this->sendMessage('isDisabled');
+
+        return $this->processBooleanResponse($response);
+    }
+
+    public function isHidden(): bool
+    {
+        $response = $this->sendMessage('isHidden');
+
+        return $this->processBooleanResponse($response);
+    }
+
+    public function isEditable(): bool
+    {
+        try {
+            $response = $this->sendMessage('isEditable');
+
+            return $this->processBooleanResponse($response);
+        } catch (RuntimeException $e) {
+            if (str_contains($e->getMessage(), 'not an <input>, <textarea>, <select> or [contenteditable]')) {
+                return false;
+            }
+
+            throw $e;
+        }
+    }
+
+    public function check(): void
+    {
+        $this->processVoidResponse($this->sendMessage('check'));
+    }
+
+    public function uncheck(): void
+    {
+        $this->processVoidResponse($this->sendMessage('uncheck'));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function click(?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('click', $options ?? []));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function dblclick(?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('dblclick', $options ?? []));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function fill(string $value, ?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('fill', array_merge(['value' => $value], $options ?? [])));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function type(string $text, ?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('type', array_merge(['text' => $text], $options ?? [])));
+    }
+
+    public function clear(): void
+    {
+        $this->processVoidResponse($this->sendMessage('fill', ['value' => '']));
+    }
+
+    public function focus(): void
+    {
+        $this->processVoidResponse($this->sendMessage('focus'));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function hover(?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('hover', $options ?? []));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function press(string $key, ?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('press', array_merge(['key' => $key], $options ?? [])));
+    }
+
+    /** @param  array<int, string|int>|string|int  $value */
+    public function selectOption(array|string|int $value): void
+    {
+        $this->processVoidResponse($this->sendMessage('selectOption', [
+            'options' => array_map(
+                fn (string|int $e): array => ['valueOrLabel' => (string) $e],
+                is_array($value) ? $value : [$value]
+            ),
+        ]));
+    }
+
+    public function textContent(): ?string
+    {
+        return $this->processNullableStringResponse($this->sendMessage('textContent'));
+    }
+
+    public function innerText(): string
+    {
+        return $this->processStringResponse($this->sendMessage('innerText'));
+    }
+
+    public function innerHTML(): string
+    {
+        return $this->processStringResponse($this->sendMessage('innerHTML'));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function inputValue(?array $options = null): string
+    {
+        return $this->processStringResponse($this->sendMessage('inputValue', $options ?? []));
+    }
+
+    public function getAttribute(string $name): ?string
+    {
+        return $this->processNullableStringResponse($this->sendMessage('getAttribute', ['name' => $name]));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function waitFor(?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('waitForSelector', $options ?? []));
+    }
+
+    public function setInputFiles(string $path): void
+    {
+        $this->processVoidResponse($this->sendMessage('setInputFiles', ['localPaths' => [$path]]));
+    }
+
+    public function first(): self
+    {
+        return $this->locator('nth=0');
+    }
+
+    public function last(): self
+    {
+        return $this->locator('nth=-1');
+    }
+
+    public function nth(int $index): self
+    {
+        return $this->locator("nth={$index}");
+    }
+
+    public function locator(string $selector): self
+    {
+        return new self($this->frameGuid, $this->selector.' >> '.$selector);
+    }
+
+    public function count(): int
+    {
+        $count = 0;
+
+        for ($i = 0; $i < 1000; $i++) {
+            $locator = $this->nth($i);
+
+            if (! $locator->elementHandle() instanceof Element) {
+                break;
+            }
+
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** @return self[] */
+    public function all(): array
+    {
+        $locators = [];
+        $count = $this->count();
+
+        for ($i = 0; $i < $count; $i++) {
+            $locators[] = $this->nth($i);
+        }
+
+        return $locators;
+    }
+
+    public function elementHandle(): ?Element
+    {
+        return $this->processElementCreationResponse($this->sendMessage('querySelector'));
+    }
+
+    /** @param  array<string, mixed>|null  $options */
+    public function dragTo(self $target, ?array $options = null): void
+    {
+        $this->processVoidResponse($this->sendMessage('dragAndDrop', array_merge([
+            'source' => $this->selector,
+            'target' => $target->selector,
+        ], $options ?? [])));
+    }
+
+    public function scrollIntoViewIfNeeded(?array $options = null): void
+    {
+        $element = $this->elementHandle();
+        if ($element instanceof Element) {
+            $element->scrollIntoViewIfNeeded($options);
+        }
+    }
+
+    public function screenshot(?array $options = null): string
+    {
+        $element = $this->elementHandle();
+        if (! $element instanceof Element) {
+            throw new RuntimeException('Element not found for screenshot');
+        }
+
+        return $element->screenshot($options);
+    }
+
+    // -------------------------------------------------------------------------
+    // Response helpers (inlined to avoid trait since Locator is readonly)
+    // -------------------------------------------------------------------------
+
+    private function sendMessage(string $method, array $params = []): Generator
+    {
+        $defaults = ['selector' => $this->selector];
+        if (! isset($params['strict'])) {
+            $defaults['strict'] = $this->strictMode;
+        }
+
+        return Client::instance()->execute($this->frameGuid, $method, array_merge($defaults, $params));
+    }
+
+    private function processResultResponse(Generator $response): mixed
+    {
+        foreach ($response as $message) {
+            if (isset($message['result']['value'])) {
+                return \Jackbayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer::parseValue($message['result']['value']);
+            }
+        }
+
+        return null;
+    }
+
+    private function processStringResponse(Generator $response): string
+    {
+        $result = $this->processResultResponse($response);
+
+        return is_string($result) || is_numeric($result) ? (string) $result : '';
+    }
+
+    private function processNullableStringResponse(Generator $response): ?string
+    {
+        $result = $this->processResultResponse($response);
+
+        if ($result === null) {
+            return null;
+        }
+
+        return is_string($result) || is_numeric($result) ? (string) $result : null;
+    }
+
+    private function processBooleanResponse(Generator $response): bool
+    {
+        $result = $this->processResultResponse($response);
+
+        return is_bool($result) && $result;
+    }
+
+    private function processVoidResponse(Generator $response): void
+    {
+        iterator_to_array($response);
+    }
+
+    private function processElementCreationResponse(Generator $response): ?Element
+    {
+        foreach ($response as $message) {
+            if (
+                isset($message['method'], $message['params']['type'], $message['params']['guid'])
+                && $message['method'] === '__create__'
+                && $message['params']['type'] === 'ElementHandle'
+            ) {
+                return new Element($message['params']['guid']);
+            }
+        }
+
+        return null;
+    }
+
+    private function processBinaryResponse(Generator $response): string
+    {
+        foreach ($response as $message) {
+            if (isset($message['result']['binary'])) {
+                return $message['result']['binary'];
+            }
+        }
+
+        return '';
+    }
+}
