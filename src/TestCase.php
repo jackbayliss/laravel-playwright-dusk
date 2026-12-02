@@ -72,6 +72,27 @@ abstract class TestCase extends FoundationTestCase
             });
         JS);
 
+        // Count in-flight fetch and XHR requests, so navigating can wait for them (see Page::waitForPendingRequests()).
+        $page->addInitScript(<<<'JS'
+            window.__playwrightDuskPendingRequests = 0;
+            (function () {
+                function settle() {
+                    window.__playwrightDuskPendingRequests--;
+                }
+                var originalFetch = window.fetch;
+                window.fetch = function () {
+                    window.__playwrightDuskPendingRequests++;
+                    return originalFetch.apply(this, arguments).finally(settle);
+                };
+                var originalSend = XMLHttpRequest.prototype.send;
+                XMLHttpRequest.prototype.send = function () {
+                    window.__playwrightDuskPendingRequests++;
+                    this.addEventListener('loadend', settle, { once: true });
+                    return originalSend.apply(this, arguments);
+                };
+            })();
+        JS);
+
         return new PlaywrightDriver($page, $context);
     }
 

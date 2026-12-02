@@ -9,6 +9,10 @@ use JackBayliss\LaravelPlaywrightDusk\Playwright\Support\JavaScriptSerializer;
 
 class Page
 {
+    private const PENDING_REQUESTS_SECONDS = 5;
+
+    private const PENDING_REQUESTS_POLL_MICROSECONDS = 25_000;
+
     private bool $closed = false;
 
     public function __construct(
@@ -90,6 +94,22 @@ class Page
         ]));
 
         return $this;
+    }
+
+    /**
+     * Give the page's fetch and XHR requests a moment to finish before navigating away aborts them.
+     *
+     * Playwright drives the browser quickly enough to navigate while a fire-and-forget request (e.g. saving
+     * a reordered list) is still in flight, where ChromeDriver's slower commands happen to leave it time.
+     * Gives up after a few seconds rather than failing, in case the page is long polling.
+     */
+    public function waitForPendingRequests(): void
+    {
+        $deadline = microtime(true) + self::PENDING_REQUESTS_SECONDS;
+
+        while ((int) $this->evaluate('() => window.__playwrightDuskPendingRequests ?? 0') > 0 && microtime(true) < $deadline) {
+            usleep(self::PENDING_REQUESTS_POLL_MICROSECONDS);
+        }
     }
 
     public function mouseMove(float $x, float $y, int $steps = 1): self

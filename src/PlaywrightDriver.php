@@ -50,21 +50,25 @@ class PlaywrightDriver implements WebDriver
 
             public function to(string $url): void
             {
+                $this->page->waitForPendingRequests();
                 $this->page->goto($url);
             }
 
             public function refresh(): void
             {
+                $this->page->waitForPendingRequests();
                 $this->page->reload();
             }
 
             public function back(): void
             {
+                $this->page->waitForPendingRequests();
                 $this->page->back();
             }
 
             public function forward(): void
             {
+                $this->page->waitForPendingRequests();
                 $this->page->forward();
             }
         };
