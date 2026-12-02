@@ -25,6 +25,8 @@ use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
  */
 class PlaywrightDriver implements WebDriver
 {
+    public const MAX_WAIT_INTERVAL_MILLISECONDS = 20;
+
     public function __construct(
         private readonly Page $page,
         private readonly Context $context,
@@ -324,7 +326,8 @@ class PlaywrightDriver implements WebDriver
                         throw new \Exception($message ?: "Timed out after {$this->timeout} seconds.");
                     }
 
-                    usleep($this->interval * 1000);
+                    // Each check is a quick message on an open socket, so checking more often than Dusk asks finishes waits sooner.
+                    usleep(min($this->interval, PlaywrightDriver::MAX_WAIT_INTERVAL_MILLISECONDS) * 1000);
                 }
             }
         };

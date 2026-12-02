@@ -10,6 +10,44 @@ use RuntimeException;
 
 class Locator
 {
+    /**
+     * Defines isReadyForPointer(el): whether the element can be clicked right now, i.e. it's enabled, has a size,
+     * isn't moving, and is what's on top at its centre within the viewport.
+     *
+     * Playwright otherwise waits two animation frames (about 32ms) on every action to check an element is stable,
+     * which WebDriver doesn't, so clicking ready elements directly keeps Playwright's waiting for those that aren't.
+     */
+    private const READY_FOR_POINTER_JS = <<<'JS'
+        function isReadyForPointer(el) {
+            if (el.matches(':disabled')) {
+                return false;
+            }
+
+            const rect = el.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+
+            // Wholly in view, so the click can't scroll anything after this check.
+            if (rect.width === 0 || rect.height === 0 || rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight) {
+                return false;
+            }
+
+            const moving = document.getAnimations().some(animation => {
+                const target = animation.effect?.target;
+
+                return animation.playState === 'running' && target instanceof Element && (target === el || target.contains(el));
+            });
+
+            if (moving) {
+                return false;
+            }
+
+            const hit = document.elementFromPoint(x, y);
+
+            return hit !== null && (hit === el || el.contains(hit));
+        }
+        JS;
+
     public function __construct(
         private readonly string $frameGuid,
         private readonly string $selector,
@@ -116,21 +154,30 @@ class Locator
      */
     public function clickLikeWebDriver(): void
     {
-        $selectedOption = $this->evaluateAll('(els) => {
-            const option = els[0];
-            const select = option?.closest("select");
-            if (option?.tagName !== "OPTION" || ! select) return false;
-            if (select.multiple || ! option.selected) {
-                option.selected = select.multiple ? ! option.selected : true;
-                select.dispatchEvent(new Event("input", { bubbles: true }));
-                select.dispatchEvent(new Event("change", { bubbles: true }));
+        $state = $this->evaluateAll('(els) => {
+            const el = els[0];
+            if (! el) return "wait";
+
+            const select = el.tagName === "OPTION" ? el.closest("select") : null;
+            if (select) {
+                if (select.multiple || ! el.selected) {
+                    el.selected = select.multiple ? ! el.selected : true;
+                    select.dispatchEvent(new Event("input", { bubbles: true }));
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+                return "selected";
             }
-            return true;
+
+            '.self::READY_FOR_POINTER_JS.'
+
+            return isReadyForPointer(el) ? "ready" : "wait";
         }');
 
-        if (! $selectedOption) {
-            $this->click();
-        }
+        match ($state) {
+            'selected' => null,
+            'ready' => $this->click(['force' => true]),
+            default => $this->click(),
+        };
     }
 
     /**

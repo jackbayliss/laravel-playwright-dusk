@@ -25,7 +25,7 @@ class Client
     /**
      * Seconds to spend reading events the server sends between commands, such as a dialog opening.
      */
-    private const EVENT_READ_SECONDS = 0.05;
+    private const EVENT_READ_SECONDS = 0.01;
 
     /** @var array<string, array{guid: string, type: string, message: string, promptText: string|null}> */
     private array $openDialogs = [];
