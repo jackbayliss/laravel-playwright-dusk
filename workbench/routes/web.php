@@ -24,6 +24,16 @@ Route::post('/select-result', function () {
     return '<p id="result">'.request('colour').'</p>';
 });
 
+Route::get('/upload', function () {
+    return view('upload');
+});
+
+Route::post('/upload-result', function () {
+    $file = request()->file('document');
+
+    return '<p id="result">'.e($file->getClientOriginalName().': '.$file->get()).'</p>';
+});
+
 Route::get('/console', function () {
     return view('console');
 });

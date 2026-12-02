@@ -65,18 +65,18 @@ trait SupportsPlaywright
     #[AfterClass]
     public static function stopPlaywright(): void
     {
-        if (static::$playwrightBrowserFactory !== null) {
-            static::$playwrightBrowserFactory->close();
+        try {
+            static::$playwrightBrowserFactory?->close();
+        } finally {
+            // Closing the connection still frees the browser if closing it directly failed.
             static::$playwrightBrowserFactory = null;
-        }
 
-        if (static::$playwrightServer !== null) {
-            static::$playwrightServer->stop();
+            static::$playwrightServer?->stop();
             static::$playwrightServer = null;
-        }
 
-        Client::reset();
-        Config::reset();
+            Client::reset();
+            Config::reset();
+        }
     }
 
     /**

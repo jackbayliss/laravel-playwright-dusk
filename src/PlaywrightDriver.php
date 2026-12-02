@@ -9,6 +9,7 @@ use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
 use Facebook\WebDriver\WebDriverExpectedCondition;
 use Facebook\WebDriver\WebDriverPoint;
+use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightConnectionException;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Context;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 
@@ -305,6 +306,8 @@ class PlaywrightDriver implements WebDriver
                         if ($result) {
                             return $result;
                         }
+                    } catch (PlaywrightConnectionException $e) {
+                        throw $e; // Retrying can't help once the connection has failed.
                     } catch (\Exception) {
                         //
                     }

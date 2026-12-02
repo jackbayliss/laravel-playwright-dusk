@@ -8,9 +8,9 @@ use Amp\CancelledException;
 use Amp\TimeoutCancellation;
 use Amp\Websocket\Client\WebsocketConnection;
 use Generator;
+use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightConnectionException;
 use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
 use PHPUnit\Framework\ExpectationFailedException;
-use RuntimeException;
 
 use function Amp\Websocket\Client\connect;
 
@@ -36,8 +36,12 @@ class Client
         return self::$instance;
     }
 
+    /**
+     * Close the connection, which also makes the server close any browser it launched for it.
+     */
     public static function reset(): void
     {
+        self::$instance?->websocketConnection?->close();
         self::$instance = null;
     }
 
@@ -121,18 +125,19 @@ class Client
     private function fetch(WebsocketConnection $client, string $method): string
     {
         // Playwright enforces the timeout itself, so the grace period only catches it hanging or dying.
-        $cancellation = new TimeoutCancellation(($this->timeout + self::RESPONSE_GRACE_PERIOD) / 1000);
+        $seconds = (int) (($this->timeout + self::RESPONSE_GRACE_PERIOD) / 1000);
+        $cancellation = new TimeoutCancellation($seconds);
 
         try {
             $message = $client->receive($cancellation);
 
             if ($message === null) {
-                throw new RuntimeException("The Playwright server closed the connection while waiting for [{$method}].");
+                throw PlaywrightConnectionException::closed($method);
             }
 
             return $message->buffer($cancellation);
         } catch (CancelledException) {
-            throw new RuntimeException(sprintf('Playwright did not respond to [%s] within %d seconds.', $method, ($this->timeout + self::RESPONSE_GRACE_PERIOD) / 1000));
+            throw PlaywrightConnectionException::unresponsive($method, $seconds);
         }
     }
 }
