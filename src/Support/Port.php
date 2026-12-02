@@ -8,22 +8,25 @@ use RuntimeException;
 
 class Port
 {
+    /**
+     * Find a free local port, using PHP's built-in streams so the sockets extension isn't required.
+     */
     public static function find(): int
     {
-        $port = false;
+        $server = @stream_socket_server('tcp://127.0.0.1:0');
 
-        $sock = socket_create_listen(0);
-
-        if ($sock !== false) {
-            socket_getsockname($sock, $addr, $port);
-            socket_close($sock);
-        }
-
-        if ($port === false) {
+        if ($server === false) {
             throw new RuntimeException('Unable to find an available port.');
         }
 
-        assert(is_int($port));
+        $address = (string) stream_socket_get_name($server, false);
+        fclose($server);
+
+        $port = (int) substr($address, strrpos($address, ':') + 1);
+
+        if ($port === 0) {
+            throw new RuntimeException('Unable to find an available port.');
+        }
 
         return $port;
     }

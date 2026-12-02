@@ -5,7 +5,6 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "ext-sockets": "*",
         "amphp/amp": "^3.1",
         "amphp/websocket-client": "^2.0",
         "laravel/dusk": "^8.0",
