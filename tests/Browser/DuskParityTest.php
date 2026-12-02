@@ -30,6 +30,15 @@ class DuskParityTest extends TestCase
         });
     }
 
+    public function test_it_selects_an_option_by_clicking_it(): void
+    {
+        $this->browse(function ($browser) {
+            $browser->visit('/select')
+                ->click('#colour option[value="green"]')
+                ->assertSelected('colour', 'green');
+        });
+    }
+
     public function test_it_types_keys_at_the_end_of_existing_text(): void
     {
         $this->browse(function ($browser) {

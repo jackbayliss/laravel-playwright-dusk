@@ -169,7 +169,7 @@ class PlaywrightElement
 
     public function click(): void
     {
-        $this->locator->click();
+        $this->locator->clickLikeWebDriver();
     }
 
     public function clear(): static

@@ -111,6 +111,29 @@ class Locator
     }
 
     /**
+     * Click the element, except that clicking an <option> selects it as WebDriver does,
+     * since Playwright would wait for the option to become visible.
+     */
+    public function clickLikeWebDriver(): void
+    {
+        $selectedOption = $this->evaluateAll('(els) => {
+            const option = els[0];
+            const select = option?.closest("select");
+            if (option?.tagName !== "OPTION" || ! select) return false;
+            if (select.multiple || ! option.selected) {
+                option.selected = select.multiple ? ! option.selected : true;
+                select.dispatchEvent(new Event("input", { bubbles: true }));
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            return true;
+        }');
+
+        if (! $selectedOption) {
+            $this->click();
+        }
+    }
+
+    /**
      * Focus the element with the caret after its text, as WebDriver does before typing.
      *
      * Playwright's own typing moves the caret to the start when it has to focus the element.

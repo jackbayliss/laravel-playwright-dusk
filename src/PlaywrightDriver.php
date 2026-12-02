@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JackBayliss\LaravelPlaywrightDusk;
 
+use Facebook\WebDriver\Exception\NoSuchAlertException;
 use Facebook\WebDriver\Exception\NoSuchElementException;
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
@@ -11,6 +12,7 @@ use Facebook\WebDriver\WebDriverDimension;
 use Facebook\WebDriver\WebDriverExpectedCondition;
 use Facebook\WebDriver\WebDriverPoint;
 use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightConnectionException;
+use JackBayliss\LaravelPlaywrightDusk\Playwright\Client;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Context;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
 
@@ -171,19 +173,15 @@ class PlaywrightDriver implements WebDriver
 
             public function frame(mixed $element): void {}
 
-            public function alert(): object
+            public function alert(): PlaywrightAlert
             {
-                return new class
-                {
-                    public function getText(): string
-                    {
-                        return '';
-                    }
+                $dialog = Client::instance()->openDialog();
 
-                    public function accept(): void {}
+                if ($dialog === null) {
+                    throw new NoSuchAlertException('No dialog is open.');
+                }
 
-                    public function dismiss(): void {}
-                };
+                return new PlaywrightAlert($dialog['guid'], $dialog['message']);
             }
         };
     }

@@ -37,9 +37,6 @@ class PlaywrightBrowser extends Browser
 
     protected Page $playwrightPage;
 
-    /** Selector of the most recently clicked element, used by acceptDialog() to re-trigger the action. */
-    protected ?string $lastClickedSelector = null;
-
     public function __construct(PlaywrightDriver $driver, ?ElementResolver $resolver = null)
     {
         parent::__construct($driver, $resolver);
@@ -597,16 +594,9 @@ class PlaywrightBrowser extends Browser
 
     public function assertSelected($field, $value): static
     {
-        $selector = $this->resolveSelectSelector($field);
-        $selected = $this->playwrightPage->evaluate(
-            '(s) => { const el = document.querySelector(s); return el ? el.value : null; }',
-            $selector
-        );
-
-        Assert::assertEquals(
-            (string) $value,
-            (string) $selected,
-            "Expected value [{$value}] to be selected for [{$field}], but [{$selected}] was selected.\nFull selector: [{$selector}]."
+        Assert::assertTrue(
+            $this->selected($field, $value),
+            "Expected value [{$value}] to be selected for [{$field}], but it wasn't."
         );
 
         return $this;
@@ -614,19 +604,23 @@ class PlaywrightBrowser extends Browser
 
     public function assertNotSelected($field, $value): static
     {
-        $selector = $this->resolveSelectSelector($field);
-        $selected = $this->playwrightPage->evaluate(
-            '(s) => { const el = document.querySelector(s); return el ? el.value : null; }',
-            $selector
-        );
-
-        Assert::assertNotEquals(
-            (string) $value,
-            (string) $selected,
+        Assert::assertFalse(
+            $this->selected($field, $value),
             "Unexpected value [{$value}] selected for [{$field}]."
         );
 
         return $this;
+    }
+
+    /**
+     * Like Dusk, whether an option with the value is selected, which also works for multiple selects.
+     */
+    public function selected($field, $value): bool
+    {
+        return (bool) $this->playwrightPage->evaluate(
+            '([s, v]) => [...(document.querySelector(s)?.options ?? [])].some(option => option.selected && option.value === v)',
+            [$this->resolveSelectSelector($field), (string) $value]
+        );
     }
 
     public function select($field, $value = null)
@@ -728,59 +722,7 @@ class PlaywrightBrowser extends Browser
             return $this;
         }
 
-        // Track the selector so acceptDialog() can re-trigger the same action.
-        $this->lastClickedSelector = $selector;
-
-        // Clear any previously captured dialog so waitForDialog() detects a fresh one.
-        $this->playwrightPage->evaluate('() => { window.__playwrightDuskDialog = null; }');
-
-        $locator = $this->selectorToLocator($selector);
-        $locator->click();
-
-        return $this;
-    }
-
-    public function waitForDialog($seconds = null)
-    {
-        $message = $this->formatTimeOutMessage('Waited %s seconds for dialog', '');
-
-        return $this->waitUsing($seconds, 100, function () {
-            return (bool) $this->playwrightPage->evaluate('() => window.__playwrightDuskDialog !== null');
-        }, $message);
-    }
-
-    public function assertDialogOpened($message)
-    {
-        $actual = str_replace("\r\n", "\n", (string) $this->playwrightPage->evaluate('() => window.__playwrightDuskDialog ? window.__playwrightDuskDialog.message : ""'));
-
-        Assert::assertEquals(
-            $message,
-            $actual,
-            "Expected dialog message [{$message}] does not equal actual message [{$actual}]."
-        );
-
-        return $this;
-    }
-
-    public function dismissDialog()
-    {
-        // The dialog JS override already returned false (dismiss) when confirm() was called.
-        // Just clear the captured state so subsequent waitForDialog() calls work correctly.
-        $this->playwrightPage->evaluate('() => { window.__playwrightDuskDialog = null; }');
-
-        return $this;
-    }
-
-    public function acceptDialog()
-    {
-        // Set the next dialog result to true (accept), clear the current dialog state,
-        // then re-click the element that triggered the dialog so the action runs with
-        // the accepted result this time.
-        $this->playwrightPage->evaluate('() => { window.__playwrightDuskNextDialogResult = true; window.__playwrightDuskDialog = null; }');
-
-        if ($this->lastClickedSelector !== null) {
-            $this->selectorToLocator($this->lastClickedSelector)->click();
-        }
+        $this->selectorToLocator($selector)->clickLikeWebDriver();
 
         return $this;
     }

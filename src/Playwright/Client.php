@@ -7,6 +7,7 @@ namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 use Amp\CancelledException;
 use Amp\TimeoutCancellation;
 use Amp\Websocket\Client\WebsocketConnection;
+use Facebook\WebDriver\Exception\UnexpectedAlertOpenException;
 use Generator;
 use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightConnectionException;
 use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
@@ -20,6 +21,14 @@ class Client
      * Milliseconds to wait beyond Playwright's own timeout before giving up on a response.
      */
     private const RESPONSE_GRACE_PERIOD = 5_000;
+
+    /**
+     * Seconds to spend reading events the server sends between commands, such as a dialog opening.
+     */
+    private const EVENT_READ_SECONDS = 0.05;
+
+    /** @var array<string, array{guid: string, type: string, message: string, promptText: string|null}> */
+    private array $openDialogs = [];
 
     private static ?Client $instance = null;
 
@@ -71,6 +80,17 @@ class Client
     {
         assert($this->websocketConnection instanceof WebsocketConnection, 'WebSocket client is not connected.');
 
+        // Like ChromeDriver, which dismisses an unhandled dialog and reports it, rather than the page staying blocked.
+        if ($this->openDialogs !== [] && ! in_array($method, ['accept', 'dismiss'], true)) {
+            $message = array_values($this->openDialogs)[0]['message'];
+
+            foreach (array_keys($this->openDialogs) as $dialogGuid) {
+                $this->closeDialog($dialogGuid, accept: false);
+            }
+
+            throw new UnexpectedAlertOpenException('unexpected alert open: '.$message);
+        }
+
         $requestId = uniqid();
 
         $requestJson = (string) json_encode([
@@ -87,6 +107,16 @@ class Client
             $responseJson = $this->fetch($this->websocketConnection, $method);
             /** @var array{id: string|null, params: array{add: string|null}, error: array{error: array{message: string|null}}} $response */
             $response = json_decode($responseJson, true);
+
+            // Like WebDriver, a command returns once it opens a dialog, rather than waiting until the dialog is handled.
+            if ($this->trackDialogs($response)) {
+                break;
+            }
+
+            // A late response to a command that an earlier dialog interrupted.
+            if (isset($response['id']) && $response['id'] !== $requestId) {
+                continue;
+            }
 
             if (isset($response['error']['error']['message'])) {
                 $message = $response['error']['error']['message'];
@@ -107,6 +137,71 @@ class Client
                 break;
             }
         }
+    }
+
+    /**
+     * The oldest dialog still open, after reading any the server sent while no command was running.
+     *
+     * @return array{guid: string, type: string, message: string, promptText: string|null}|null
+     */
+    public function openDialog(): ?array
+    {
+        assert($this->websocketConnection instanceof WebsocketConnection, 'WebSocket client is not connected.');
+
+        if ($this->openDialogs !== []) {
+            return array_values($this->openDialogs)[0];
+        }
+
+        $cancellation = new TimeoutCancellation(self::EVENT_READ_SECONDS);
+
+        try {
+            while (($message = $this->websocketConnection->receive($cancellation)) !== null) {
+                $this->trackDialogs(json_decode($message->buffer($cancellation), true));
+            }
+        } catch (CancelledException) {
+            //
+        }
+
+        return array_values($this->openDialogs)[0] ?? null;
+    }
+
+    public function typeInDialog(string $guid, string $text): void
+    {
+        $this->openDialogs[$guid]['promptText'] = $text;
+    }
+
+    public function closeDialog(string $guid, bool $accept): void
+    {
+        $promptText = $this->openDialogs[$guid]['promptText'] ?? null;
+
+        unset($this->openDialogs[$guid]);
+
+        $params = $accept && $promptText !== null ? ['promptText' => $promptText] : [];
+
+        foreach ($this->execute($guid, $accept ? 'accept' : 'dismiss', $params) as $message) {
+            //
+        }
+    }
+
+    /**
+     * Keep track of dialogs, which stay open (blocking the page) until accepted or dismissed, as with WebDriver.
+     *
+     * @param  array<string, mixed>|null  $message
+     */
+    private function trackDialogs(?array $message): bool
+    {
+        if (($message['method'] ?? null) !== '__create__' || ($message['params']['type'] ?? null) !== 'Dialog') {
+            return false;
+        }
+
+        $this->openDialogs[$message['params']['guid']] = [
+            'guid' => $message['params']['guid'],
+            'type' => $message['params']['initializer']['type'],
+            'message' => $message['params']['initializer']['message'],
+            'promptText' => null,
+        ];
+
+        return true;
     }
 
     public function setTimeout(int $timeout): void

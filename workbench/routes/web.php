@@ -34,6 +34,10 @@ Route::post('/upload-result', function () {
     return '<p id="result">'.e($file->getClientOriginalName().': '.$file->get()).'</p>';
 });
 
+Route::get('/dialogs', function () {
+    return view('dialogs');
+});
+
 Route::get('/visibility', function () {
     return view('visibility');
 });

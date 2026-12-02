@@ -23,6 +23,14 @@ class Context
         return $this->browser;
     }
 
+    /**
+     * Keep dialogs open until they're accepted or dismissed, as WebDriver does, instead of Playwright dismissing them.
+     */
+    public function keepDialogsOpen(): void
+    {
+        $this->processVoidResponse($this->sendMessage('updateSubscription', ['event' => 'dialog', 'enabled' => true]));
+    }
+
     public function newPage(): Page
     {
         $response = Client::instance()->execute($this->guid, 'newPage');
