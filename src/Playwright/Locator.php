@@ -110,6 +110,21 @@ class Locator
         $this->processVoidResponse($this->sendMessage('type', array_merge(['text' => $text], $options ?? [])));
     }
 
+    /**
+     * Focus the element with the caret after its text, as WebDriver does before typing.
+     *
+     * Playwright's own typing moves the caret to the start when it has to focus the element.
+     */
+    public function focusAtEnd(): void
+    {
+        $this->evaluateAll('(els) => {
+            const el = els[0];
+            if (! el || document.activeElement === el) return;
+            el.focus();
+            try { el.setSelectionRange(el.value.length, el.value.length); } catch {}
+        }');
+    }
+
     public function clear(): void
     {
         $this->processVoidResponse($this->sendMessage('fill', ['value' => '']));
@@ -137,7 +152,7 @@ class Locator
     {
         $this->processVoidResponse($this->sendMessage('selectOption', [
             'options' => array_map(
-                fn (string|int $e): array => ['valueOrLabel' => (string) $e],
+                fn (string|int $e): array => ['value' => (string) $e],
                 is_array($value) ? $value : [$value]
             ),
         ]));
@@ -217,17 +232,26 @@ class Locator
     {
         $count = 0;
 
-        for ($i = 0; $i < 1000; $i++) {
-            $locator = $this->nth($i);
-
-            if (! $locator->elementHandle() instanceof Element) {
-                break;
+        foreach (Client::instance()->execute($this->frameGuid, 'queryCount', ['selector' => $this->selector]) as $message) {
+            if (isset($message['result']['value'])) {
+                $count = (int) $message['result']['value'];
             }
-
-            $count++;
         }
 
         return $count;
+    }
+
+    /**
+     * Evaluate a JS function against every matching element in a single round trip.
+     */
+    public function evaluateAll(string $expression, mixed $arg = null): mixed
+    {
+        return $this->processResultResponse(Client::instance()->execute($this->frameGuid, 'evalOnSelectorAll', [
+            'selector' => $this->selector,
+            'expression' => $expression,
+            'isFunction' => true,
+            'arg' => JavaScriptSerializer::serializeArgument($arg),
+        ]));
     }
 
     /** @return self[] */

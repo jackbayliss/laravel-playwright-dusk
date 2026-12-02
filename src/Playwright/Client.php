@@ -78,7 +78,7 @@ class Client
             'guid' => $guid,
             'method' => $method,
             'params' => ['timeout' => $this->timeout, ...$params],
-            'metadata' => $meta,
+            'metadata' => ['timeout' => $this->timeout, ...$meta], // Newer Playwright versions only read the timeout from here.
         ]);
 
         $this->websocketConnection->sendText($requestJson);

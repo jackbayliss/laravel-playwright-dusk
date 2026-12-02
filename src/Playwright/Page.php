@@ -92,6 +92,55 @@ class Page
         return $this;
     }
 
+    public function mouseMove(float $x, float $y, int $steps = 1): self
+    {
+        $this->processVoidResponse($this->sendMessage('mouseMove', ['x' => $x, 'y' => $y, 'steps' => $steps]));
+
+        return $this;
+    }
+
+    public function mouseDown(): self
+    {
+        $this->processVoidResponse($this->sendMessage('mouseDown'));
+
+        return $this;
+    }
+
+    public function mouseUp(): self
+    {
+        $this->processVoidResponse($this->sendMessage('mouseUp'));
+
+        return $this;
+    }
+
+    public function keyboardDown(string $key): self
+    {
+        $this->processVoidResponse($this->sendMessage('keyboardDown', ['key' => $key]));
+
+        return $this;
+    }
+
+    public function keyboardUp(string $key): self
+    {
+        $this->processVoidResponse($this->sendMessage('keyboardUp', ['key' => $key]));
+
+        return $this;
+    }
+
+    public function keyboardPress(string $key): self
+    {
+        $this->processVoidResponse($this->sendMessage('keyboardPress', ['key' => $key]));
+
+        return $this;
+    }
+
+    public function keyboardType(string $text): self
+    {
+        $this->processVoidResponse($this->sendMessage('keyboardType', ['text' => $text]));
+
+        return $this;
+    }
+
     /** @return array{width: int, height: int} */
     public function viewportSize(): array
     {
@@ -211,7 +260,8 @@ class Page
         $pageLevelOps = [
             'close', 'goForward', 'goBack', 'reload', 'screenshot',
             'waitForLoadState', 'waitForURL', 'setViewportSize',
-            'addInitScript',
+            'addInitScript', 'mouseMove', 'mouseDown', 'mouseUp',
+            'keyboardDown', 'keyboardUp', 'keyboardPress', 'keyboardType',
         ];
 
         $guid = in_array($method, $pageLevelOps, true) ? $this->guid : $this->frameGuid;

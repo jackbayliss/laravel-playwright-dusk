@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace JackBayliss\LaravelPlaywrightDusk;
 
 use Closure;
+use Facebook\WebDriver\Exception\NoSuchElementException;
 use Illuminate\Support\Arr;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Locator;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
+use JackBayliss\LaravelPlaywrightDusk\Support\Visibility;
 use Laravel\Dusk\Browser;
 use Laravel\Dusk\Component;
 use Laravel\Dusk\ElementResolver;
@@ -26,6 +28,13 @@ use PHPUnit\Framework\Assert;
  */
 class PlaywrightBrowser extends Browser
 {
+    /** How many moves a drag is split into, and the pauses between and after them, totalling about 250ms. */
+    private const DRAG_STEPS = 5;
+
+    private const DRAG_STEP_MICROSECONDS = 30_000;
+
+    private const DRAG_SETTLE_MICROSECONDS = 100_000;
+
     protected Page $playwrightPage;
 
     /** Selector of the most recently clicked element, used by acceptDialog() to re-trigger the action. */
@@ -311,22 +320,7 @@ class PlaywrightBrowser extends Browser
         $message = $this->formatTimeOutMessage('Waited %s seconds for selector', $selector);
 
         return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
-            return (bool) $this->playwrightPage->evaluate(
-                '(s) => {
-                    const els = document.querySelectorAll(s);
-                    if (els.length === 0) return false;
-                    // Non-rendered elements are valid without layout dimensions
-                    const nonRendered = ["OPTION", "DATALIST", "TEMPLATE", "SCRIPT", "STYLE"];
-                    return Array.from(els).some(el => {
-                        if (nonRendered.includes(el.tagName)) return true;
-                        const style = window.getComputedStyle(el);
-                        if (style.display === "none" || style.visibility === "hidden") return false;
-                        const rect = el.getBoundingClientRect();
-                        return rect.width > 0 || rect.height > 0;
-                    });
-                }',
-                $fullSelector
-            );
+            return $this->firstMatchIsDisplayed($fullSelector) === true;
         }, $message);
     }
 
@@ -334,21 +328,7 @@ class PlaywrightBrowser extends Browser
     {
         $fullSelector = $this->resolver->format($selector);
 
-        $missing = (bool) $this->playwrightPage->evaluate(
-            '(s) => {
-                const els = document.querySelectorAll(s);
-                if (els.length === 0) return true;
-                return Array.from(els).every(el => {
-                    const style = window.getComputedStyle(el);
-                    if (style.display === "none" || style.visibility === "hidden") return true;
-                    const rect = el.getBoundingClientRect();
-                    return rect.width === 0 && rect.height === 0;
-                });
-            }',
-            $fullSelector
-        );
-
-        Assert::assertTrue($missing, "Saw unexpected element [{$fullSelector}].");
+        Assert::assertTrue($this->firstMatchIsDisplayed($fullSelector) !== true, "Saw unexpected element [{$fullSelector}].");
 
         return $this;
     }
@@ -359,20 +339,19 @@ class PlaywrightBrowser extends Browser
         $message = $this->formatTimeOutMessage('Waited %s seconds for removal of selector', $selector);
 
         return $this->waitUsing($seconds, 100, function () use ($fullSelector) {
-            return (bool) $this->playwrightPage->evaluate(
-                '(s) => {
-                    const els = document.querySelectorAll(s);
-                    if (els.length === 0) return true;
-                    return Array.from(els).every(el => {
-                        const style = window.getComputedStyle(el);
-                        if (style.display === "none" || style.visibility === "hidden") return true;
-                        const rect = el.getBoundingClientRect();
-                        return rect.width === 0 && rect.height === 0;
-                    });
-                }',
-                $fullSelector
-            );
+            return $this->firstMatchIsDisplayed($fullSelector) !== true;
         }, $message);
+    }
+
+    /**
+     * Whether the first element matching the selector is displayed, or null when nothing matches, as Dusk only checks the first match.
+     */
+    private function firstMatchIsDisplayed(string $fullSelector): ?bool
+    {
+        return $this->playwrightPage->evaluate(
+            '(s) => { '.Visibility::IS_DISPLAYED.' const el = document.querySelector(s); return el === null ? null : isDisplayed(el); }',
+            $fullSelector
+        );
     }
 
     public function waitUntilEnabled($selector, $seconds = null)
@@ -654,19 +633,21 @@ class PlaywrightBrowser extends Browser
     {
         $locator = $this->playwrightPage->locator($this->resolveSelectSelector($field));
 
+        // Like Dusk, only enabled options can be selected, and values without a matching option are ignored rather than waited for.
+        $available = $locator->locator('option:not([disabled])')->evaluateAll('options => options.map(option => option.value)') ?? [];
+
         if (func_num_args() === 1) {
-            $optionLocator = $locator->locator('option:not([disabled])');
-            $count = $optionLocator->count();
-            if ($count > 0) {
-                $value = $optionLocator->nth(rand(0, $count - 1))->getAttribute('value');
-                $locator->selectOption($value ?? '');
-            }
+            $values = $available === [] ? [] : [$available[array_rand($available)]];
         } else {
             $values = collect(Arr::wrap($value))
                 ->map(fn ($v) => is_bool($v) ? ($v ? '1' : '0') : (string) $v)
+                ->intersect($available)
+                ->values()
                 ->all();
+        }
 
-            $locator->selectOption(count($values) === 1 ? $values[0] : $values);
+        if ($values !== []) {
+            $locator->selectOption($values);
         }
 
         return $this;
@@ -694,7 +675,9 @@ class PlaywrightBrowser extends Browser
 
     public function append($field, $value)
     {
-        $this->resolveTypingLocator($field)->type((string) $value);
+        $locator = $this->resolveTypingLocator($field);
+        $locator->focusAtEnd();
+        $locator->type((string) $value);
 
         return $this;
     }
@@ -720,7 +703,8 @@ class PlaywrightBrowser extends Browser
 
     public function press($button)
     {
-        $this->resolveButtonLocator($button)->click();
+        // Dusk's resolver tries the id, selector, name, value and then text, e.g. press('Download All').
+        $this->resolver->resolveForButtonPress($button)->click();
 
         return $this;
     }
@@ -860,12 +844,10 @@ class PlaywrightBrowser extends Browser
 
     public function drag($from, $to)
     {
-        $fromLocator = $this->selectorToLocator($from);
-        $toLocator = $this->selectorToLocator($to);
+        [$fromX, $fromY] = $this->pressPointerOn($from);
+        [$toX, $toY] = $this->centreOf($this->selectorToLocator($to));
 
-        $fromLocator->dragTo($toLocator);
-
-        return $this;
+        return $this->glidePointerAndRelease($fromX, $fromY, $toX, $toY);
     }
 
     public function dragRight($from, $pixels = 100)
@@ -890,28 +872,64 @@ class PlaywrightBrowser extends Browser
 
     public function dragOffset($selector, $x = 0, $y = 0)
     {
+        [$fromX, $fromY] = $this->pressPointerOn($selector);
+
+        return $this->glidePointerAndRelease($fromX, $fromY, $fromX + $x, $fromY + $y);
+    }
+
+    /**
+     * Press the mouse down on the centre of the element, returning where it was pressed.
+     *
+     * @return array{float, float}
+     */
+    private function pressPointerOn(string $selector): array
+    {
         $locator = $this->selectorToLocator($selector);
-        $box = $locator->elementHandle()?->boundingBox();
+        $locator->scrollIntoViewIfNeeded();
 
-        if ($box) {
-            $sourceX = (int) ($box['x'] + $box['width'] / 2);
-            $sourceY = (int) ($box['y'] + $box['height'] / 2);
-            $targetX = $sourceX + $x;
-            $targetY = $sourceY + $y;
+        [$x, $y] = $this->centreOf($locator);
 
-            $this->playwrightPage->evaluate(
-                "(args) => {
-                    const el = document.elementFromPoint(args[0], args[1]);
-                    if (!el) return;
-                    el.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, clientX: args[0], clientY: args[1]}));
-                    document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: args[2], clientY: args[3]}));
-                    document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, clientX: args[2], clientY: args[3]}));
-                }",
-                [$sourceX, $sourceY, $targetX, $targetY]
+        $this->playwrightPage->mouseMove($x, $y)->mouseDown();
+
+        return [$x, $y];
+    }
+
+    /**
+     * Move the pressed mouse gradually before releasing it, as WebDriver's pointer actions do.
+     *
+     * Libraries such as SortableJS (in fallback mode) only check what's under the pointer on an interval,
+     * so they miss an instant move and release.
+     */
+    private function glidePointerAndRelease(float $fromX, float $fromY, float $toX, float $toY): static
+    {
+        for ($step = 1; $step <= self::DRAG_STEPS; $step++) {
+            $this->playwrightPage->mouseMove(
+                $fromX + ($toX - $fromX) * $step / self::DRAG_STEPS,
+                $fromY + ($toY - $fromY) * $step / self::DRAG_STEPS,
             );
+
+            usleep(self::DRAG_STEP_MICROSECONDS);
         }
 
+        usleep(self::DRAG_SETTLE_MICROSECONDS);
+
+        $this->playwrightPage->mouseUp();
+
         return $this;
+    }
+
+    /**
+     * @return array{float, float}
+     */
+    private function centreOf(Locator $locator): array
+    {
+        $box = $locator->elementHandle()?->boundingBox();
+
+        if ($box === null) {
+            throw new NoSuchElementException("Unable to locate element [{$locator->selector()}].");
+        }
+
+        return [$box['x'] + $box['width'] / 2, $box['y'] + $box['height'] / 2];
     }
 
     public function withinFrame($selector, Closure $callback)
@@ -1029,20 +1047,6 @@ class PlaywrightBrowser extends Browser
         return $this->playwrightPage->locator(
             $this->resolver->format("input[name='{$field}'], textarea[name='{$field}']")
         );
-    }
-
-    private function resolveButtonLocator(string $button): Locator
-    {
-        if (! $this->isFormFieldName($button)) {
-            return $this->playwrightPage->locator($this->resolver->format($button));
-        }
-
-        return $this->playwrightPage->locator($this->resolver->format(implode(', ', [
-            "button:has-text('{$button}')",
-            "input[type=submit][value='{$button}']",
-            "input[type=button][value='{$button}']",
-            "button[name='{$button}']",
-        ])));
     }
 
     private function resolveRadioSelector(string $field, mixed $value): string

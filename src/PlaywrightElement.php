@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace JackBayliss\LaravelPlaywrightDusk;
 
+use Facebook\WebDriver\Exception\NoSuchElementException;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
+use Facebook\WebDriver\WebDriverKeys;
 use Facebook\WebDriver\WebDriverPoint;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Locator;
 use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
+use JackBayliss\LaravelPlaywrightDusk\Support\Visibility;
 
 /**
  * A WebElement adapter that proxies to a Playwright Locator.
@@ -19,6 +22,71 @@ use JackBayliss\LaravelPlaywrightDusk\Playwright\Page;
  */
 class PlaywrightElement
 {
+    /** Playwright's names for WebDriverKeys characters. */
+    private const KEYS = [
+        WebDriverKeys::NULL => 'NULL',
+        WebDriverKeys::CANCEL => 'Cancel',
+        WebDriverKeys::HELP => 'Help',
+        WebDriverKeys::BACKSPACE => 'Backspace',
+        WebDriverKeys::TAB => 'Tab',
+        WebDriverKeys::CLEAR => 'Clear',
+        WebDriverKeys::RETURN_KEY => 'Enter',
+        WebDriverKeys::ENTER => 'Enter',
+        WebDriverKeys::SHIFT => 'Shift',
+        WebDriverKeys::CONTROL => 'Control',
+        WebDriverKeys::ALT => 'Alt',
+        WebDriverKeys::PAUSE => 'Pause',
+        WebDriverKeys::ESCAPE => 'Escape',
+        WebDriverKeys::SPACE => 'Space',
+        WebDriverKeys::PAGE_UP => 'PageUp',
+        WebDriverKeys::PAGE_DOWN => 'PageDown',
+        WebDriverKeys::END => 'End',
+        WebDriverKeys::HOME => 'Home',
+        WebDriverKeys::ARROW_LEFT => 'ArrowLeft',
+        WebDriverKeys::ARROW_UP => 'ArrowUp',
+        WebDriverKeys::ARROW_RIGHT => 'ArrowRight',
+        WebDriverKeys::ARROW_DOWN => 'ArrowDown',
+        WebDriverKeys::INSERT => 'Insert',
+        WebDriverKeys::DELETE => 'Delete',
+        WebDriverKeys::SEMICOLON => ';',
+        WebDriverKeys::EQUALS => '=',
+        WebDriverKeys::NUMPAD0 => 'Numpad0',
+        WebDriverKeys::NUMPAD1 => 'Numpad1',
+        WebDriverKeys::NUMPAD2 => 'Numpad2',
+        WebDriverKeys::NUMPAD3 => 'Numpad3',
+        WebDriverKeys::NUMPAD4 => 'Numpad4',
+        WebDriverKeys::NUMPAD5 => 'Numpad5',
+        WebDriverKeys::NUMPAD6 => 'Numpad6',
+        WebDriverKeys::NUMPAD7 => 'Numpad7',
+        WebDriverKeys::NUMPAD8 => 'Numpad8',
+        WebDriverKeys::NUMPAD9 => 'Numpad9',
+        WebDriverKeys::MULTIPLY => 'NumpadMultiply',
+        WebDriverKeys::ADD => 'NumpadAdd',
+        WebDriverKeys::SEPARATOR => 'NumpadDecimal',
+        WebDriverKeys::SUBTRACT => 'NumpadSubtract',
+        WebDriverKeys::DECIMAL => 'NumpadDecimal',
+        WebDriverKeys::DIVIDE => 'NumpadDivide',
+        WebDriverKeys::F1 => 'F1',
+        WebDriverKeys::F2 => 'F2',
+        WebDriverKeys::F3 => 'F3',
+        WebDriverKeys::F4 => 'F4',
+        WebDriverKeys::F5 => 'F5',
+        WebDriverKeys::F6 => 'F6',
+        WebDriverKeys::F7 => 'F7',
+        WebDriverKeys::F8 => 'F8',
+        WebDriverKeys::F9 => 'F9',
+        WebDriverKeys::F10 => 'F10',
+        WebDriverKeys::F11 => 'F11',
+        WebDriverKeys::F12 => 'F12',
+        WebDriverKeys::META => 'Meta',
+        WebDriverKeys::RIGHT_SHIFT => 'Shift',
+        WebDriverKeys::RIGHT_CONTROL => 'Control',
+        WebDriverKeys::RIGHT_ALT => 'Alt',
+        WebDriverKeys::RIGHT_META => 'Meta',
+    ];
+
+    private const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
+
     public function __construct(
         private readonly Locator $locator,
         private readonly Page $page,
@@ -86,7 +154,7 @@ class PlaywrightElement
 
     public function isDisplayed(): bool
     {
-        return $this->locator->isVisible();
+        return (bool) $this->locator->evaluateAll('(els) => { '.Visibility::IS_DISPLAYED.' return els.length > 0 && isDisplayed(els[0]); }');
     }
 
     public function isEnabled(): bool
@@ -112,30 +180,59 @@ class PlaywrightElement
     }
 
     /**
-     * Send keys to this element.
-     *
-     * Supports:
-     * - string: filled directly via Playwright's type (character-by-character append)
-     * - array: each entry is typed or pressed (handles WebDriverKeys constants)
+     * Send keys to this element like WebDriver: text is typed at the end, WebDriverKeys characters are pressed,
+     * and modifiers stay held until a NULL key or the end, so chords such as ['{shift}', 'a'] work.
      */
     public function sendKeys(mixed $value): void
     {
-        if (is_array($value)) {
-            foreach ($value as $key) {
-                $key = (string) $key;
-                $mapped = self::mapWebDriverKey($key);
+        $this->locator->focusAtEnd();
 
-                if ($mapped !== $key) {
-                    // Special key, use press()
-                    $this->locator->press($mapped);
-                } else {
-                    // Printable text, type character by character
-                    $this->locator->type($key);
-                }
+        $text = '';
+        $heldModifiers = [];
+
+        // Flattening as php-webdriver does turns chords into the modifier, the keys, then a NULL key.
+        foreach (mb_str_split(WebDriverKeys::encode($value, true)) as $character) {
+            $key = self::KEYS[$character] ?? null;
+
+            if ($key === null && $heldModifiers === []) {
+                $text .= $character;
+
+                continue;
             }
-        } else {
-            $this->locator->type((string) $value);
+
+            if ($text !== '') {
+                $this->page->keyboardType($text);
+                $text = '';
+            }
+
+            if ($character === WebDriverKeys::NULL) {
+                $this->releaseModifiers($heldModifiers);
+            } elseif (in_array($key, self::MODIFIERS, true)) {
+                $this->page->keyboardDown($key);
+                $heldModifiers[] = $key;
+            } elseif ($key !== null) {
+                $this->page->keyboardPress($key);
+            } else {
+                // Pressed individually so held modifiers apply, e.g. Control+a, but Playwright doesn't capitalise for a held Shift.
+                $this->page->keyboardPress(in_array('Shift', $heldModifiers, true) ? mb_strtoupper($character) : $character);
+            }
         }
+
+        if ($text !== '') {
+            $this->page->keyboardType($text);
+        }
+
+        $this->releaseModifiers($heldModifiers);
+    }
+
+    /** @param  list<string>  $heldModifiers */
+    private function releaseModifiers(array &$heldModifiers): void
+    {
+        foreach (array_reverse($heldModifiers) as $modifier) {
+            $this->page->keyboardUp($modifier);
+        }
+
+        $heldModifiers = [];
     }
 
     public function takeElementScreenshot(string $filePath): void
@@ -164,7 +261,13 @@ class PlaywrightElement
 
     public function findElement(WebDriverBy $by): self
     {
-        return new self($this->locator->locator($by->getValue()), $this->page);
+        $locator = $this->locator->locator($by->getValue());
+
+        if ($locator->count() === 0) {
+            throw new NoSuchElementException('Unable to locate element: '.$by->getValue());
+        }
+
+        return new self($locator->first(), $this->page);
     }
 
     /** @return array{x: float, y: float, width: float, height: float} */
@@ -180,48 +283,5 @@ class PlaywrightElement
         }
 
         return ['x' => 0.0, 'y' => 0.0, 'width' => 0.0, 'height' => 0.0];
-    }
-
-    /**
-     * Map a WebDriverKeys Unicode constant to a Playwright key name.
-     *
-     * WebDriverKeys constants are Unicode PUA characters (e.g. "\xE007" for Enter).
-     * Returns the original string if no mapping is found (i.e. it is regular text).
-     */
-    private static function mapWebDriverKey(string $key): string
-    {
-        return match ($key) {
-            "\xE006", "\xE007" => 'Enter',
-            "\xE004" => 'Tab',
-            "\xE003" => 'Backspace',
-            "\xE017" => 'Delete',
-            "\xE00C" => 'Escape',
-            "\xE013" => 'ArrowUp',
-            "\xE015" => 'ArrowDown',
-            "\xE012" => 'ArrowLeft',
-            "\xE014" => 'ArrowRight',
-            "\xE009" => 'Control',
-            "\xE00A" => 'Alt',
-            "\xE008" => 'Shift',
-            "\xE03D", "\xE032" => 'Meta',
-            "\xE011" => 'Home',
-            "\xE010" => 'End',
-            "\xE00E" => 'PageUp',
-            "\xE00F" => 'PageDown',
-            "\xE016" => 'Insert',
-            "\xE031" => 'F1',
-            "\xE032" => 'F2',
-            "\xE033" => 'F3',
-            "\xE034" => 'F4',
-            "\xE035" => 'F5',
-            "\xE036" => 'F6',
-            "\xE037" => 'F7',
-            "\xE038" => 'F8',
-            "\xE039" => 'F9',
-            "\xE03A" => 'F10',
-            "\xE03B" => 'F11',
-            "\xE03C" => 'F12',
-            default => $key,
-        };
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JackBayliss\LaravelPlaywrightDusk;
 
+use Facebook\WebDriver\Exception\NoSuchElementException;
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverDimension;
@@ -204,9 +205,14 @@ class PlaywrightDriver implements WebDriver
 
     public function findElement(WebDriverBy $by): PlaywrightElement
     {
-        $selector = $this->byToSelector($by);
+        $locator = $this->page->locator($this->byToSelector($by));
 
-        return new PlaywrightElement($this->page->locator($selector), $this->page);
+        // Like WebDriver, as Dusk's ElementResolver relies on it to fall through to its next way of finding an element.
+        if ($locator->count() === 0) {
+            throw new NoSuchElementException('Unable to locate element: '.$by->getValue());
+        }
+
+        return new PlaywrightElement($locator->first(), $this->page);
     }
 
     /** @return PlaywrightElement[] */
@@ -361,9 +367,12 @@ class PlaywrightDriver implements WebDriver
     {
         return match ($by->getMechanism()) {
             'id' => '#'.$by->getValue(),
-            'tag name' => $by->getValue(),
+            'name' => '[name='.json_encode($by->getValue()).']',
+            'class name' => '.'.$by->getValue(),
+            'link text' => 'a:text-is('.json_encode($by->getValue()).')',
+            'partial link text' => 'a:has-text('.json_encode($by->getValue()).')',
             'xpath' => 'xpath='.$by->getValue(),
-            default => $by->getValue(), // css selector, name, etc.
+            default => $by->getValue(), // css selector and tag name
         };
     }
 }
