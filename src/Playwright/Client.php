@@ -4,15 +4,23 @@ declare(strict_types=1);
 
 namespace JackBayliss\LaravelPlaywrightDusk\Playwright;
 
+use Amp\CancelledException;
+use Amp\TimeoutCancellation;
 use Amp\Websocket\Client\WebsocketConnection;
 use Generator;
 use JackBayliss\LaravelPlaywrightDusk\Exceptions\PlaywrightOutdatedException;
 use PHPUnit\Framework\ExpectationFailedException;
+use RuntimeException;
 
 use function Amp\Websocket\Client\connect;
 
 class Client
 {
+    /**
+     * Milliseconds to wait beyond Playwright's own timeout before giving up on a response.
+     */
+    private const RESPONSE_GRACE_PERIOD = 5_000;
+
     private static ?Client $instance = null;
 
     private ?WebsocketConnection $websocketConnection = null;
@@ -72,7 +80,7 @@ class Client
         $this->websocketConnection->sendText($requestJson);
 
         while (true) {
-            $responseJson = $this->fetch($this->websocketConnection);
+            $responseJson = $this->fetch($this->websocketConnection, $method);
             /** @var array{id: string|null, params: array{add: string|null}, error: array{error: array{message: string|null}}} $response */
             $response = json_decode($responseJson, true);
 
@@ -107,8 +115,24 @@ class Client
         return $this->timeout;
     }
 
-    private function fetch(WebsocketConnection $client): string
+    /**
+     * Wait for the next message, failing rather than hanging if Playwright stops responding.
+     */
+    private function fetch(WebsocketConnection $client, string $method): string
     {
-        return (string) $client->receive()?->read();
+        // Playwright enforces the timeout itself, so the grace period only catches it hanging or dying.
+        $cancellation = new TimeoutCancellation(($this->timeout + self::RESPONSE_GRACE_PERIOD) / 1000);
+
+        try {
+            $message = $client->receive($cancellation);
+
+            if ($message === null) {
+                throw new RuntimeException("The Playwright server closed the connection while waiting for [{$method}].");
+            }
+
+            return $message->buffer($cancellation);
+        } catch (CancelledException) {
+            throw new RuntimeException(sprintf('Playwright did not respond to [%s] within %d seconds.', $method, ($this->timeout + self::RESPONSE_GRACE_PERIOD) / 1000));
+        }
     }
 }
