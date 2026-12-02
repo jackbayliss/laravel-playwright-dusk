@@ -175,9 +175,22 @@ class Locator
         $this->processVoidResponse($this->sendMessage('waitForSelector', $options ?? []));
     }
 
+    /**
+     * Send the file contents rather than its path, so it also works when the Playwright server is remote.
+     */
     public function setInputFiles(string $path): void
     {
-        $this->processVoidResponse($this->sendMessage('setInputFiles', ['localPaths' => [$path]]));
+        $contents = file_get_contents($path);
+
+        if ($contents === false) {
+            throw new RuntimeException("Could not read file [{$path}].");
+        }
+
+        $this->processVoidResponse($this->sendMessage('setInputFiles', ['payloads' => [[
+            'name' => basename($path),
+            'mimeType' => mime_content_type($path) ?: 'application/octet-stream',
+            'buffer' => base64_encode($contents),
+        ]]]));
     }
 
     public function first(): self

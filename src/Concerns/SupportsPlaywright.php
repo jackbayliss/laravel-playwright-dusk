@@ -36,19 +36,22 @@ trait SupportsPlaywright
             Config::headed();
         }
 
-        $host = '127.0.0.1';
-        $port = Port::find();
+        $url = static::playwrightServerUrl();
 
-        static::$playwrightServer = PlaywrightNpmServer::create(
-            static::playwrightBaseDirectory(),
-            $host,
-            $port,
-        );
+        if ($url === null) {
+            static::$playwrightServer = PlaywrightNpmServer::create(
+                static::playwrightBaseDirectory(),
+                '127.0.0.1',
+                Port::find(),
+            );
 
-        static::$playwrightServer->start();
+            static::$playwrightServer->start();
+
+            $url = static::$playwrightServer->url();
+        }
 
         Client::instance()->connectTo(
-            static::$playwrightServer->url(),
+            $url,
             Config::defaultBrowserType(),
             Config::isHeadless(),
         );
@@ -74,6 +77,16 @@ trait SupportsPlaywright
 
         Client::reset();
         Config::reset();
+    }
+
+    /**
+     * The host:port of an already running Playwright server, e.g. one in a separate Docker container.
+     *
+     * Defaults to null, which starts a local server from node_modules instead.
+     */
+    protected static function playwrightServerUrl(): ?string
+    {
+        return null;
     }
 
     /**

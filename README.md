@@ -82,6 +82,32 @@ To watch the browser while tests run, set the `DUSK_HEADLESS_DISABLED` environme
 DUSK_HEADLESS_DISABLED=1 vendor/bin/phpunit
 ```
 
+### Browser context options
+
+To set options such as the viewport, user agent or locale for every browser context, override `contextOptions()`:
+
+```php
+protected function contextOptions(): array
+{
+    return [
+        'viewport' => ['width' => 1920, 'height' => 1200],
+        'userAgent' => 'Laravel/Dusk',
+        'locale' => 'en-GB',
+    ];
+}
+```
+
+### Remote Playwright server
+
+To connect to an already running Playwright server (e.g. a separate Docker container running `playwright run-server --mode launchServer`) instead of starting one from `node_modules`, override `playwrightServerUrl()`:
+
+```php
+protected static function playwrightServerUrl(): ?string
+{
+    return 'browser:3000';
+}
+```
+
 ## How it works
 
 The package starts a Playwright server (`playwright run-server`) over a local WebSocket before the test class begins, connects a PHP WebSocket client to it, and maps every Dusk driver call (`click`, `type`, `executeScript`, etc.) to the equivalent Playwright protocol message. A fresh browser context and page are created for each `browse()` callback, giving the same isolation semantics as Dusk.

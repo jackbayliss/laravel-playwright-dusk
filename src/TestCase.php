@@ -55,7 +55,7 @@ abstract class TestCase extends FoundationTestCase
     protected function driver(): PlaywrightDriver
     {
         $browser = static::$playwrightBrowserFactory->launch();
-        $context = $browser->newContext();
+        $context = $browser->newContext($this->contextOptions());
         $page = $context->newPage();
 
         // Inject a console-log collector so storeConsoleLog() works.
@@ -99,6 +99,18 @@ abstract class TestCase extends FoundationTestCase
         JS);
 
         return new PlaywrightDriver($page, $context);
+    }
+
+    /**
+     * The options used to create each browser context, e.g. viewport, userAgent or locale.
+     *
+     * @see https://playwright.dev/docs/api/class-browser#browser-new-context
+     *
+     * @return array<string, mixed>
+     */
+    protected function contextOptions(): array
+    {
+        return [];
     }
 
     /**
