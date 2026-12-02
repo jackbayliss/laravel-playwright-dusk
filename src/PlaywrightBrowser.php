@@ -786,8 +786,12 @@ class PlaywrightBrowser extends Browser
 
     public function drag($from, $to)
     {
+        // Bring the target into view first, as WebDriver does, otherwise the pointer can be released off screen.
+        $target = $this->selectorToLocator($to);
+        $target->scrollIntoViewIfNeeded();
+
         [$fromX, $fromY] = $this->pressPointerOn($from);
-        [$toX, $toY] = $this->centreOf($this->selectorToLocator($to));
+        [$toX, $toY] = $this->centreOf($target);
 
         return $this->glidePointerAndRelease($fromX, $fromY, $toX, $toY);
     }
